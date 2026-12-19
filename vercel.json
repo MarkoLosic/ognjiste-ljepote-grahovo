@@ -1,0 +1,13 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    { "source": "/grad-i-sela", "destination": "/grad-i-sela/index.html" },
+    { "source": "/ostala-sela", "destination": "/ostala-sela/index.html" },
+    { "source": "/planine", "destination": "/planine/index.html" },
+    { "source": "/galerija", "destination": "/galerija/index.html" },
+    { "source": "/aktivnosti", "destination": "/aktivnosti/index.html" },
+    { "source": "/aktivnosti/:activityId", "destination": "/aktivnosti/:activityId/index.html" },
+    { "source": "/o-nama", "destination": "/o-nama/index.html" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}

@@ -82,7 +82,7 @@ export default function Galerija() {
       "Galerija fotografija prirode, planina, sela i znamenitosti opštine Bosansko Grahovo iz objektiva članova i posjetilaca.",
     path: "/galerija",
   });
-  const [selectedImageIndex, setSelectedImageIndex] = useState<number | null>(null);
+  const [selectedImageSrc, setSelectedImageSrc] = useState<string | null>(null);
   const [showUploadModal, setShowUploadModal] = useState(false);
   const [dbImages, setDbImages] = useState<GalleryImage[]>([]);
   const [uploading, setUploading] = useState(false);
@@ -417,23 +417,25 @@ export default function Galerija() {
     ...staticImages.map(img => ({ src: img.src, title: img.category }))
   ], [dbImages]);
 
-  const selectedImage = selectedImageIndex !== null ? allImages[selectedImageIndex]?.src : null;
+  const foundImageIndex = selectedImageSrc === null
+    ? -1
+    : allImages.findIndex((image) => image.src === selectedImageSrc);
+  const selectedImageIndex = foundImageIndex >= 0 ? foundImageIndex : null;
+  const selectedImage = selectedImageSrc;
 
   const navigateImage = useCallback((direction: 'prev' | 'next') => {
-    if (selectedImageIndex === null) return;
-    
-    if (direction === 'prev') {
-      setSelectedImageIndex(selectedImageIndex === 0 ? allImages.length - 1 : selectedImageIndex - 1);
-    } else {
-      setSelectedImageIndex(selectedImageIndex === allImages.length - 1 ? 0 : selectedImageIndex + 1);
-    }
-  }, [selectedImageIndex, allImages.length]);
+    if (selectedImageIndex === null || allImages.length === 0) return;
+    const nextIndex = direction === 'prev'
+      ? (selectedImageIndex - 1 + allImages.length) % allImages.length
+      : (selectedImageIndex + 1) % allImages.length;
+    setSelectedImageSrc(allImages[nextIndex].src);
+  }, [selectedImageIndex, allImages]);
 
   const handleKeyDown = useCallback((e: KeyboardEvent) => {
     if (selectedImageIndex === null) return;
     if (e.key === 'ArrowLeft') navigateImage('prev');
     if (e.key === 'ArrowRight') navigateImage('next');
-    if (e.key === 'Escape') setSelectedImageIndex(null);
+    if (e.key === 'Escape') setSelectedImageSrc(null);
   }, [selectedImageIndex, navigateImage]);
 
   useEffect(() => {
@@ -506,7 +508,7 @@ export default function Galerija() {
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.4, delay: index * 0.05 }}
                   className="relative group cursor-pointer overflow-hidden rounded-lg"
-                  onClick={() => setSelectedImageIndex(index)}
+                  onClick={() => setSelectedImageSrc(image.image_url)}
                 >
                   <img
                     src={image.image_url}
@@ -570,7 +572,7 @@ export default function Galerija() {
                 viewport={{ once: true }}
                 transition={{ duration: 0.6, delay: index * 0.05 }}
                 className="relative group cursor-pointer overflow-hidden rounded-lg"
-                onClick={() => setSelectedImageIndex(dbImages.length + index)}
+                onClick={() => setSelectedImageSrc(image.src)}
               >
                 <BundledImage
                   src={image.src}
@@ -600,11 +602,11 @@ export default function Galerija() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             className="fixed inset-0 z-50 bg-foreground/90 flex items-center justify-center p-4"
-            onClick={() => setSelectedImageIndex(null)}
+            onClick={() => setSelectedImageSrc(null)}
           >
             {/* Close button */}
             <button
-              onClick={() => setSelectedImageIndex(null)}
+              onClick={() => setSelectedImageSrc(null)}
               className="absolute top-4 right-4 p-2 text-primary-foreground hover:bg-primary-foreground/20 rounded-full transition-colors z-10"
               aria-label="Zatvori"
             >
@@ -643,7 +645,7 @@ export default function Galerija() {
               {allImages.map((img, index) => (
                 <button
                   key={index}
-                  onClick={() => setSelectedImageIndex(index)}
+                  onClick={() => setSelectedImageSrc(img.src)}
                   className={`flex-shrink-0 w-16 h-12 md:w-20 md:h-14 rounded-md overflow-hidden transition-all duration-200 ${
                     selectedImageIndex === index 
                       ? 'ring-2 ring-primary-foreground scale-105 opacity-100' 
@@ -665,10 +667,6 @@ export default function Galerija() {
             </div>
 
             <motion.div
-              key={selectedImage}
-              initial={{ scale: 0.9, opacity: 0, x: 0 }}
-              animate={{ scale: 1, opacity: 1, x: 0 }}
-              exit={{ scale: 0.9, opacity: 0 }}
               className="max-w-full max-h-[85vh] cursor-grab active:cursor-grabbing"
               onClick={(e) => e.stopPropagation()}
               drag="x"
@@ -689,6 +687,7 @@ export default function Galerija() {
                 src={selectedImage}
                 alt="Uvećana slika"
                 eager
+                decoding="sync"
                 className="max-w-full max-h-[85vh] object-contain rounded-lg pointer-events-none select-none"
                 draggable={false}
               />
