@@ -16,6 +16,7 @@ import generic1 from "@/assets/village-generic-1.jpg";
 import generic2 from "@/assets/village-generic-2.jpg";
 import generic3 from "@/assets/village-generic-3.jpg";
 import generic4 from "@/assets/village-generic-4.jpg";
+import { BundledImage } from "@/components/ui/BundledImage";
 
 const genericImages = [generic1, generic2, generic3, generic4];
 
@@ -359,7 +360,7 @@ export default function OstalaSela() {
                 className="card-nature group text-left flex flex-col overflow-hidden cursor-pointer hover:shadow-xl transition-shadow focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2"
               >
                 <div className="relative h-48 overflow-hidden">
-                  <img
+                  <BundledImage
                     src={resolveImage(village)}
                     alt={`Selo ${village.name}`}
                     loading="lazy"
@@ -396,7 +397,7 @@ export default function OstalaSela() {
           {selected && (
             <>
               <div className="relative h-64 sm:h-80 w-full overflow-hidden">
-                <img
+                <BundledImage
                   src={resolveImage(selected)}
                   alt={`Selo ${selected.name}`}
                   loading="lazy"

@@ -38,6 +38,12 @@ export type Database = {
         }
         Relationships: []
       }
+      contact_messages: {
+        Row: { created_at: string; email: string; id: string; message: string; name: string; read_at: string | null; subject: string }
+        Insert: { created_at?: string; email: string; id?: string; message: string; name: string; read_at?: string | null; subject: string }
+        Update: { created_at?: string; email?: string; id?: string; message?: string; name?: string; read_at?: string | null; subject?: string }
+        Relationships: []
+      }
       gallery_images: {
         Row: {
           alt_text: string | null

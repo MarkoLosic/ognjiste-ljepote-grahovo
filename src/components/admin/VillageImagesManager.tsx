@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -23,11 +23,7 @@ export function VillageImagesManager() {
   const [activeVillage, setActiveVillage] = useState<string | null>(null);
   const [search, setSearch] = useState("");
 
-  useEffect(() => {
-    void load();
-  }, []);
-
-  const load = async () => {
+  const load = useCallback(async () => {
     setLoading(true);
     const [g, v] = await Promise.all([
       supabase.from("gallery_images").select("id, image_url, title").order("created_at", { ascending: false }),
@@ -42,7 +38,11 @@ export function VillageImagesManager() {
       setMapping(map);
     }
     setLoading(false);
-  };
+  }, [toast]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
 
   const filteredGallery = useMemo(() => {
     const query = search.trim().toLocaleLowerCase();

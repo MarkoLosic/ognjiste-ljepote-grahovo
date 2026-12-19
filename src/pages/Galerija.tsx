@@ -12,6 +12,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { Progress } from "@/components/ui/progress";
 import { SmartImage } from "@/components/ui/SmartImage";
+import { BundledImage } from "@/components/ui/BundledImage";
 import { useSEO } from "@/lib/seo";
 import heroImage from "@/assets/hero-mountains.jpg";
 import dinaraImage from "@/assets/dinara-mountain.jpg";
@@ -570,7 +571,7 @@ export default function Galerija() {
                 className="relative group cursor-pointer overflow-hidden rounded-lg"
                 onClick={() => setSelectedImageIndex(dbImages.length + index)}
               >
-                <img
+                <BundledImage
                   src={image.src}
                   alt={image.alt}
                   loading="lazy"

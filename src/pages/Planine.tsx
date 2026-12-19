@@ -7,6 +7,7 @@ import satorImage from "@/assets/sator-mountain.jpg";
 import uilicaImage from "@/assets/uilica-mountain.jpg";
 import jadovnikImage from "@/assets/jadovnik-mountain.jpg";
 import staretinaImage from "@/assets/staretina-mountain.jpg";
+import { BundledImage } from "@/components/ui/BundledImage";
 
 const mountains = [
   {
@@ -130,7 +131,7 @@ export default function Planine() {
                 className={mountain.reverse ? "md:order-1" : ""}
               >
                 <div className="relative">
-                  <img
+                  <BundledImage
                     src={mountain.image}
                     alt={`Planina ${mountain.name}`}
                     loading="lazy"

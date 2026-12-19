@@ -16,6 +16,7 @@ Create `.env.local` with the Supabase project URL and publishable key:
 ```env
 VITE_SUPABASE_URL=https://your-project.supabase.co
 VITE_SUPABASE_PUBLISHABLE_KEY=your-publishable-key
+VITE_SITE_URL=https://www.ognjistebosanskograhovo.com
 ```
 
 ## Supabase
@@ -28,4 +29,4 @@ Database schema and access policies are managed by the SQL files in `supabase/mi
 npm run build
 ```
 
-Deploy the generated `dist` directory to any static hosting provider that supports SPA fallback routing. Configure the two `VITE_SUPABASE_*` variables in the host's build environment.
+Deploy the generated `dist` directory to any static hosting provider that supports SPA fallback routing. Configure the `VITE_SUPABASE_*` variables and `VITE_SITE_URL` in the host's build environment. The site URL is used to create the production sitemap.

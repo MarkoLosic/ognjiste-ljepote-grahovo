@@ -6,8 +6,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { useSEO } from "@/lib/seo";
+import { SITE_BASE_URL, useSEO } from "@/lib/seo";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
 import heroImage from "@/assets/hero-mountains.jpg";
+import { BundledImage } from "@/components/ui/BundledImage";
 export default function ONama() {
   useSEO({
     title: "O nama — Ognjište Bosansko Grahovo",
@@ -22,7 +25,7 @@ export default function ONama() {
       alternateName: "Ognjište Bosansko Grahovo",
       description:
         "Društvo posvećeno očuvanju prirode, planinarenju i promociji kulturne baštine Bosanskog Grahova i njegovih planina Dinare i Šatora.",
-      url: typeof window !== "undefined" ? window.location.origin : "",
+      url: SITE_BASE_URL,
       areaServed: {
         "@type": "City",
         name: "Bosansko Grahovo",
@@ -45,19 +48,24 @@ export default function ONama() {
     message: ""
   });
   const [submitted, setSubmitted] = useState(false);
-  const handleSubmit = (e: React.FormEvent) => {
+  const [sending, setSending] = useState(false);
+  const { toast } = useToast();
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    // Simulate form submission
+    setSending(true);
+    const { error } = await supabase.from("contact_messages").insert({
+      name: formData.name.trim(),
+      email: formData.email.trim(),
+      subject: formData.subject.trim(),
+      message: formData.message.trim(),
+    });
+    setSending(false);
+    if (error) {
+      toast({ title: "Poruka nije poslana", description: "Pokušajte ponovo kasnije.", variant: "destructive" });
+      return;
+    }
     setSubmitted(true);
-    setTimeout(() => {
-      setSubmitted(false);
-      setFormData({
-        name: "",
-        email: "",
-        subject: "",
-        message: ""
-      });
-    }, 3000);
+    setFormData({ name: "", email: "", subject: "", message: "" });
   };
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     setFormData(prev => ({
@@ -134,7 +142,7 @@ export default function ONama() {
             duration: 0.6,
             delay: 0.1
           }}>
-              <img src={heroImage} alt="Pogled na Bosansko Grahovo" loading="lazy" decoding="async" className="rounded-lg shadow-lg w-full h-[400px] object-cover" />
+              <BundledImage src={heroImage} alt="Pogled na Bosansko Grahovo" loading="lazy" decoding="async" className="rounded-lg shadow-lg w-full h-[400px] object-cover" />
             </motion.div>
           </div>
         </div>
@@ -186,8 +194,8 @@ export default function ONama() {
                   <h3 className="font-serif text-2xl font-semibold text-foreground mb-2">
                     Hvala vam!
                   </h3>
-                  <p className="text-muted-foreground">
-                    Vaša poruka je uspješno poslana. Javit ćemo vam se uskoro.
+                    <p className="text-muted-foreground">
+                    Vaša poruka je sačuvana. Javit ćemo vam se uskoro.
                   </p>
                 </motion.div> : <>
                   <div className="grid md:grid-cols-2 gap-6">
@@ -208,9 +216,8 @@ export default function ONama() {
                     <Label htmlFor="message">Poruka</Label>
                     <Textarea id="message" name="message" placeholder="Vaša poruka..." rows={5} value={formData.message} onChange={handleChange} required className="bg-background resize-none" />
                   </div>
-                  <Button type="submit" className="w-full bg-primary text-primary-foreground hover:bg-primary/90 gap-2">
-                    <Send className="h-4 w-4" />
-                    Pošalji
+                  <Button type="submit" disabled={sending} className="w-full bg-primary text-primary-foreground hover:bg-primary/90 gap-2">
+                    {sending ? "Slanje..." : <><Send className="h-4 w-4" /> Pošalji</>}
                   </Button>
                 </>}
             </motion.form>

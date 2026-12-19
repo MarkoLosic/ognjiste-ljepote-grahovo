@@ -4,7 +4,9 @@ import { ArrowRight, Mountain, Trees, Camera } from "lucide-react";
 import { Layout } from "@/components/layout/Layout";
 import { HeroButton } from "@/components/ui/HeroButton";
 import { useSEO } from "@/lib/seo";
+import { SITE_BASE_URL } from "@/lib/seo";
 import heroImage from "@/assets/hero-mountains.jpg";
+import { BundledImage } from "@/components/ui/BundledImage";
 
 export default function Home() {
   useSEO({
@@ -19,7 +21,7 @@ export default function Home() {
       name: "Ognjište Bosansko Grahovo",
       description:
         "Planinarsko Ekološko Društvo \"Ognjište Bosansko Grahovo\" — vodič kroz prirodu, planine i sela opštine Bosansko Grahovo.",
-      url: typeof window !== "undefined" ? window.location.origin : "",
+      url: SITE_BASE_URL,
       address: {
         "@type": "PostalAddress",
         addressLocality: "Bosansko Grahovo",
@@ -42,10 +44,10 @@ export default function Home() {
       <section className="relative h-screen min-h-[600px] flex items-center justify-center overflow-hidden">
         {/* Background Image */}
         <div className="absolute inset-0">
-          <img
+          <BundledImage
             src={heroImage}
             alt="Planine Bosanskog Grahova - Dinara i Šator"
-            fetchPriority="high"
+            eager
             decoding="async"
             width={1920}
             height={1080}

@@ -1,8 +1,8 @@
 import { useEffect } from "react";
 
-const SITE_URL = typeof window !== "undefined" ? window.location.origin : "";
+const SITE_URL = "https://www.ognjistebosanskograhovo.com";
 const DEFAULT_IMAGE =
-  "https://yjrvyzpqraaljaipflls.supabase.co/storage/v1/object/public/gallery/images/1769273004468-eek897az-24.jpg";
+  `${SITE_URL}/uploads/town-center.jpg`;
 
 type SEOOptions = {
   title: string;
