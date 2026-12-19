@@ -93,7 +93,7 @@ export default function GradISela() {
           duration: 0.6
         }} className="text-center max-w-3xl mx-auto">
             <h1 className="font-serif text-4xl md:text-5xl font-bold text-foreground mb-6">
-              Grad i sela
+              Grad i sela Bosanskog Grahova
             </h1>
             <p className="text-muted-foreground text-lg leading-relaxed">
               Istražite bogatu istoriju i autentičnu atmosferu Bosanskog Grahova i okolnih sela koja čuvaju tradiciju naših predaka.

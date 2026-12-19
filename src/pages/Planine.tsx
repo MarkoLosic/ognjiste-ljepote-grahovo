@@ -9,7 +9,9 @@ import jadovnikImage from "@/assets/jadovnik-mountain.jpg";
 import staretinaImage from "@/assets/staretina-mountain.jpg";
 import { BundledImage } from "@/components/ui/BundledImage";
 
-const mountains = [
+// Shared with the prerender script so page and JSON-LD data stay in sync.
+// eslint-disable-next-line react-refresh/only-export-components
+export const mountains = [
   {
     name: "Dinara",
     altitude: "1.831 m",
@@ -78,7 +80,7 @@ export default function Planine() {
             className="text-center max-w-3xl mx-auto"
           >
             <h1 className="font-serif text-4xl md:text-5xl font-bold text-foreground mb-6">
-              Planine
+              Planine Bosanskog Grahova
             </h1>
             <p className="text-muted-foreground text-lg leading-relaxed">
               Dinara i Šator - veličanstvene planine koje okružuju Bosansko Grahovo i nude 

@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 
-const SITE_URL = "https://www.ognjistebosanskograhovo.com";
+const SITE_URL = (import.meta.env.VITE_SITE_URL || "https://www.ognjistebosanskograhovo.com").replace(/\/$/, "");
 const DEFAULT_IMAGE =
   `${SITE_URL}/uploads/town-center.jpg`;
 
@@ -75,3 +75,69 @@ export function useSEO(opts: SEOOptions) {
 }
 
 export const SITE_BASE_URL = SITE_URL;
+
+export const ORGANIZATION_SCHEMA = {
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  "@id": `${SITE_URL}/#organization`,
+  name: 'Planinarsko Ekološko Društvo "Ognjište Bosansko Grahovo"',
+  alternateName: "Ognjište Bosansko Grahovo",
+  url: SITE_URL,
+  email: "ognjistebosanskograhovo@gmail.com",
+  telephone: "+38765321321",
+  image: `${SITE_URL}/uploads/town-center.jpg`,
+  address: {
+    "@type": "PostalAddress",
+    streetAddress: "Maršala Tita bb",
+    addressLocality: "Bosansko Grahovo",
+    addressRegion: "Kanton 10",
+    addressCountry: "BA",
+  },
+  areaServed: { "@type": "AdministrativeArea", name: "Opština Bosansko Grahovo" },
+  sameAs: [
+    "https://www.facebook.com/Ognjiste.Bosansko.Grahovo/",
+    "https://www.instagram.com/ognjiste.bosansko.grahovo/",
+  ],
+  contactPoint: {
+    "@type": "ContactPoint",
+    contactType: "Informacije i upiti",
+    email: "ognjistebosanskograhovo@gmail.com",
+    telephone: "+38765321321",
+    availableLanguage: ["Bosnian", "Croatian", "Serbian"],
+  },
+};
+
+export const WEBSITE_SCHEMA = {
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  "@id": `${SITE_URL}/#website`,
+  name: "Ognjište Bosansko Grahovo",
+  url: `${SITE_URL}/`,
+  inLanguage: "bs-BA",
+  publisher: { "@id": `${SITE_URL}/#organization` },
+};
+
+export const LOCAL_FAQ = [
+  {
+    question: "Gdje se nalazi Bosansko Grahovo?",
+    answer: "Bosansko Grahovo se nalazi u zapadnom dijelu Bosne i Hercegovine, u Kantonu 10.",
+  },
+  {
+    question: "Koje planine i prirodne lokacije možete posjetiti u okolini?",
+    answer: "Grahovski kraj obuhvata planine Dinaru, Šator, Uilicu, Jadovnik i Staretinu. Šatorsko jezero nalazi se na planini Šator.",
+  },
+  {
+    question: "Čime se bavi Planinarsko Ekološko Društvo Ognjište?",
+    answer: "Društvo okuplja ljubitelje planinarenja i prirode i promoviše prirodnu i kulturnu baštinu Bosanskog Grahova.",
+  },
+];
+
+export const FAQ_SCHEMA = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: LOCAL_FAQ.map(({ question, answer }) => ({
+    "@type": "Question",
+    name: question,
+    acceptedAnswer: { "@type": "Answer", text: answer },
+  })),
+};

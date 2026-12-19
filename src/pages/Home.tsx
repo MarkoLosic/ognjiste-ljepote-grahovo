@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { ArrowRight, Mountain, Trees, Camera } from "lucide-react";
 import { Layout } from "@/components/layout/Layout";
 import { HeroButton } from "@/components/ui/HeroButton";
-import { SITE_BASE_URL, useSEO } from "@/lib/seo";
+import { FAQ_SCHEMA, LOCAL_FAQ, ORGANIZATION_SCHEMA, WEBSITE_SCHEMA, useSEO } from "@/lib/seo";
 import heroImage from "@/assets/hero-mountains.jpg";
 import { BundledImage } from "@/components/ui/BundledImage";
 
@@ -14,27 +14,7 @@ export default function Home() {
       "Otkrijte prirodne ljepote Bosanskog Grahova, Šatorsko jezero, planine Dinaru i Šator i bogatu kulturnu baštinu kraja.",
     path: "/",
     jsonLdId: "ld-localbusiness-home",
-    jsonLd: {
-      "@context": "https://schema.org",
-      "@type": ["LocalBusiness", "TouristAttraction"],
-      name: "Ognjište Bosansko Grahovo",
-      description:
-        "Planinarsko Ekološko Društvo \"Ognjište Bosansko Grahovo\" — vodič kroz prirodu, planine i sela opštine Bosansko Grahovo.",
-      url: SITE_BASE_URL,
-      address: {
-        "@type": "PostalAddress",
-        addressLocality: "Bosansko Grahovo",
-        addressCountry: "BA",
-      },
-      areaServed: { "@type": "Place", name: "Bosansko Grahovo" },
-      knowsAbout: [
-        "Turistički vodič",
-        "Planinarenje",
-        "Šatorsko jezero",
-        "Dinara",
-        "Kulturna baština",
-      ],
-    },
+    jsonLd: { "@context": "https://schema.org", "@graph": [ORGANIZATION_SCHEMA, WEBSITE_SCHEMA, FAQ_SCHEMA] },
   });
 
   return (
@@ -172,6 +152,22 @@ export default function Home() {
                   </p>
                 </Link>
               </motion.div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="section-padding bg-cream" aria-labelledby="local-faq-title">
+        <div className="container mx-auto max-w-4xl px-4">
+          <h2 id="local-faq-title" className="mb-8 text-center font-serif text-3xl font-semibold text-foreground md:text-4xl">
+            Česta pitanja o Bosanskom Grahovu
+          </h2>
+          <div className="space-y-4">
+            {LOCAL_FAQ.map(({ question, answer }) => (
+              <details key={question} className="rounded-lg border border-border bg-background p-5">
+                <summary className="cursor-pointer font-semibold text-foreground">{question}</summary>
+                <p className="mt-3 leading-relaxed text-muted-foreground">{answer}</p>
+              </details>
             ))}
           </div>
         </div>

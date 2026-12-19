@@ -332,7 +332,7 @@ export default function OstalaSela() {
               <ArrowLeft className="w-4 h-4" /> Nazad na Grad i sela
             </Link>
             <h1 className="font-serif text-4xl md:text-5xl font-bold text-foreground mb-6">
-              Ostala sela opštine
+              Ostala sela opštine Bosansko Grahovo
             </h1>
             <p className="text-muted-foreground text-lg leading-relaxed">
               Opština Bosansko Grahovo broji 32 naseljena mjesta. Pored sela

@@ -10,6 +10,7 @@ import OstalaSela from "./pages/OstalaSela";
 import Planine from "./pages/Planine";
 import Galerija from "./pages/Galerija";
 import Aktivnosti from "./pages/Aktivnosti";
+import Aktivnost from "./pages/Aktivnost";
 import ONama from "./pages/ONama";
 import Login from "./pages/Login";
 import AdminDashboard from "./pages/AdminDashboard";
@@ -33,6 +34,7 @@ const App = () => (
             <Route path="/planine" element={<Planine />} />
             <Route path="/galerija" element={<Galerija />} />
             <Route path="/aktivnosti" element={<Aktivnosti />} />
+            <Route path="/aktivnosti/:activityId" element={<Aktivnost />} />
             <Route path="/o-nama" element={<ONama />} />
             <Route path="/login" element={<Login />} />
             <Route path="/admin" element={<AdminDashboard />} />

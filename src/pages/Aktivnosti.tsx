@@ -1,26 +1,37 @@
 import { useCallback, useEffect, useState } from "react";
 import { motion } from "framer-motion";
+import { Link } from "react-router-dom";
 import { Layout } from "@/components/layout/Layout";
 import { supabase } from "@/integrations/supabase/client";
 import { Calendar, Loader2, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useSEO } from "@/lib/seo";
-
-interface Activity {
-  id: string;
-  title: string;
-  description: string | null;
-  image_url: string;
-  created_at: string;
-}
+import type { ActivityRecord } from "@/pages/Aktivnost";
 
 const ITEMS_PER_PAGE = 5;
 
-export default function Aktivnosti() {
-  const [activities, setActivities] = useState<Activity[]>([]);
-  const [loading, setLoading] = useState(true);
+interface ActivitySnapshot {
+  activities: ActivityRecord[];
+  count: number;
+}
+
+function readPrerenderedActivities(): ActivitySnapshot | null {
+  if (typeof document === "undefined") return null;
+  const data = document.getElementById("prerender-data")?.textContent;
+  if (!data) return null;
+  try {
+    return JSON.parse(data) as ActivitySnapshot;
+  } catch {
+    return null;
+  }
+}
+
+export default function Aktivnosti({ initialData }: { initialData?: ActivitySnapshot }) {
+  const [prerendered] = useState(() => initialData ?? readPrerenderedActivities());
+  const [activities, setActivities] = useState<ActivityRecord[]>(prerendered?.activities ?? []);
+  const [loading, setLoading] = useState(!prerendered);
   const [currentPage, setCurrentPage] = useState(1);
-  const [totalCount, setTotalCount] = useState(0);
+  const [totalCount, setTotalCount] = useState(prerendered?.count ?? 0);
 
   const totalPages = Math.ceil(totalCount / ITEMS_PER_PAGE);
 
@@ -41,11 +52,11 @@ export default function Aktivnosti() {
   });
 
   const fetchActivities = useCallback(async () => {
-    setLoading(true);
+    if (currentPage !== 1 || !prerendered) setLoading(true);
     try {
       // First get total count
       const { count, error: countError } = await supabase
-        .from("activities_public")
+        .from("activities")
         .select("id", { count: "exact", head: true });
 
       if (countError) throw countError;
@@ -56,7 +67,7 @@ export default function Aktivnosti() {
       const to = from + ITEMS_PER_PAGE - 1;
 
       const { data, error } = await supabase
-        .from("activities_public")
+        .from("activities")
         .select("id, title, description, image_url, created_at")
         .order("created_at", { ascending: false })
         .range(from, to);
@@ -68,17 +79,18 @@ export default function Aktivnosti() {
     } finally {
       setLoading(false);
     }
-  }, [currentPage]);
+  }, [currentPage, prerendered]);
 
   useEffect(() => {
     void fetchActivities();
   }, [fetchActivities]);
 
   const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString("hr-HR", {
+    return new Date(dateString).toLocaleDateString("bs-BA", {
       day: "numeric",
       month: "long",
       year: "numeric",
+      timeZone: "Europe/Sarajevo",
     });
   };
 
@@ -133,7 +145,7 @@ export default function Aktivnosti() {
             transition={{ duration: 0.6 }}
             className="text-4xl md:text-5xl lg:text-6xl font-serif font-bold text-foreground mb-6"
           >
-            Aktivnosti
+            Aktivnosti u Bosanskom Grahovu
           </motion.h1>
           <motion.p
             initial={{ opacity: 0, y: 20 }}
@@ -208,7 +220,9 @@ export default function Aktivnosti() {
 
                       {/* Title */}
                       <h2 className="text-2xl md:text-3xl font-serif font-bold text-foreground mb-4">
-                        {activity.title}
+                        <Link className="hover:text-primary transition-colors" to={`/aktivnosti/${activity.id}`}>
+                          {activity.title}
+                        </Link>
                       </h2>
 
                       {/* Description */}

@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { SITE_BASE_URL, useSEO } from "@/lib/seo";
+import { ORGANIZATION_SCHEMA, useSEO } from "@/lib/seo";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import heroImage from "@/assets/hero-mountains.jpg";
@@ -18,28 +18,7 @@ export default function ONama() {
       "Upoznajte Planinarsko Ekološko Društvo Ognjište Bosansko Grahovo — naša priča, misija i kontakt.",
     path: "/o-nama",
     jsonLdId: "ld-onama",
-    jsonLd: {
-      "@context": "https://schema.org",
-      "@type": "Organization",
-      name: "Planinarsko Ekološko Društvo Ognjište Bosansko Grahovo",
-      alternateName: "Ognjište Bosansko Grahovo",
-      description:
-        "Društvo posvećeno očuvanju prirode, planinarenju i promociji kulturne baštine Bosanskog Grahova i njegovih planina Dinare i Šatora.",
-      url: SITE_BASE_URL,
-      areaServed: {
-        "@type": "City",
-        name: "Bosansko Grahovo",
-        containedInPlace: {
-          "@type": "AdministrativeArea",
-          name: "Kanton 10",
-        },
-      },
-      contactPoint: {
-        "@type": "ContactPoint",
-        contactType: "Informacije i upiti",
-        availableLanguage: ["Bosnian", "Croatian", "Serbian"],
-      },
-    },
+    jsonLd: ORGANIZATION_SCHEMA,
   });
   const [formData, setFormData] = useState({
     name: "",
