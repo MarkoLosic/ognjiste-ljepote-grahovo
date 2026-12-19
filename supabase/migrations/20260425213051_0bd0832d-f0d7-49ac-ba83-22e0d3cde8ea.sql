@@ -170,4 +170,3 @@ FOR DELETE
 TO authenticated
 USING (public.is_current_user_admin());
 
-DROP FUNCTION IF EXISTS public.has_role(uuid, public.app_role);

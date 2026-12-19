@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 
-const SITE_URL = "https://ognjiste-ljepote-grahovo.lovable.app";
+const SITE_URL = typeof window !== "undefined" ? window.location.origin : "";
 const DEFAULT_IMAGE =
   "https://yjrvyzpqraaljaipflls.supabase.co/storage/v1/object/public/gallery/images/1769273004468-eek897az-24.jpg";
 

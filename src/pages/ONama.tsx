@@ -22,7 +22,7 @@ export default function ONama() {
       alternateName: "Ognjište Bosansko Grahovo",
       description:
         "Društvo posvećeno očuvanju prirode, planinarenju i promociji kulturne baštine Bosanskog Grahova i njegovih planina Dinare i Šatora.",
-      url: "https://ognjiste-ljepote-grahovo.lovable.app",
+      url: typeof window !== "undefined" ? window.location.origin : "",
       areaServed: {
         "@type": "City",
         name: "Bosansko Grahovo",

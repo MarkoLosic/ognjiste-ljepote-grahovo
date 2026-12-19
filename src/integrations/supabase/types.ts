@@ -150,7 +150,16 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      activities_public: {
+        Row: {
+          created_at: string | null
+          description: string | null
+          id: string | null
+          image_url: string | null
+          title: string | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       get_uploaded_by_if_admin: {

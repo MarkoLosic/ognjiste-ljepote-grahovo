@@ -248,7 +248,7 @@ export function AnalyticsDashboard() {
           <CardContent className="p-4">
             <p className="text-sm text-muted-foreground text-center">
               📊 Analitika prikazuje podatke o posjetama objavljene stranice. 
-              Za detaljniju analitiku možete koristiti Lovable Analytics.
+              Detaljnija analitika trenutno nije povezana.
             </p>
           </CardContent>
         </Card>

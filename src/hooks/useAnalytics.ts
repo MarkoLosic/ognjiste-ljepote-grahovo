@@ -18,19 +18,16 @@ export interface AnalyticsData {
   bounceRate: AnalyticsMetric;
 }
 
-// This hook provides analytics data for the admin dashboard
-// The data is fetched from Lovable's built-in analytics
+// This hook provides placeholder analytics data for the admin dashboard.
 export function useAnalytics() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   
-  // Mock data structure that mirrors what the analytics API provides
-  // In production, this would be replaced with actual API calls
+  // Replace this placeholder with a connected analytics source when available.
   const [data, setData] = useState<AnalyticsData | null>(null);
 
   useEffect(() => {
-    // Simulate loading analytics data
-    // The actual analytics data comes from Lovable's infrastructure
+    // Simulate loading placeholder analytics data.
     const loadAnalytics = async () => {
       try {
         setLoading(true);
@@ -44,7 +41,6 @@ export function useAnalytics() {
         }
 
         // Create sample data structure
-        // Note: Real analytics data would come from the Lovable analytics API
         const analyticsData: AnalyticsData = {
           visitors: {
             total: 0,

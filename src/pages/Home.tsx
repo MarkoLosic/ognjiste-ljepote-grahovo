@@ -19,7 +19,7 @@ export default function Home() {
       name: "Ognjište Bosansko Grahovo",
       description:
         "Planinarsko Ekološko Društvo \"Ognjište Bosansko Grahovo\" — vodič kroz prirodu, planine i sela opštine Bosansko Grahovo.",
-      url: "https://ognjiste-ljepote-grahovo.lovable.app/",
+      url: typeof window !== "undefined" ? window.location.origin : "",
       address: {
         "@type": "PostalAddress",
         addressLocality: "Bosansko Grahovo",

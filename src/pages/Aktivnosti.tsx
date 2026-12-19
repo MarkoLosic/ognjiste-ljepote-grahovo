@@ -49,7 +49,7 @@ export default function Aktivnosti() {
     try {
       // First get total count
       const { count, error: countError } = await supabase
-        .from("activities")
+        .from("activities_public")
         .select("id", { count: "exact", head: true });
 
       if (countError) throw countError;
@@ -60,7 +60,7 @@ export default function Aktivnosti() {
       const to = from + ITEMS_PER_PAGE - 1;
 
       const { data, error } = await supabase
-        .from("activities")
+        .from("activities_public")
         .select("id, title, description, image_url, created_at")
         .order("created_at", { ascending: false })
         .range(from, to);

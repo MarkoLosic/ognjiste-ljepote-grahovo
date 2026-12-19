@@ -3,12 +3,8 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 // Get allowed origins from environment or use defaults
 const getAllowedOrigins = (): string[] => {
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
-  const origins = [
-    supabaseUrl,
-    "https://ognjiste-ljepote-grahovo.lovable.app",
-    "https://id-preview--9dd23456-762a-4c2a-9073-cd553b46fa71.lovable.app"
-  ].filter(Boolean) as string[];
-  return origins;
+  const configuredOrigins = Deno.env.get("ALLOWED_ORIGINS")?.split(",").map((origin) => origin.trim()).filter(Boolean) ?? [];
+  return [...configuredOrigins, "http://localhost:8080", "http://localhost:5173", ...(supabaseUrl ? [supabaseUrl] : [])];
 };
 
 const getCorsHeaders = (origin: string | null): Record<string, string> => {
