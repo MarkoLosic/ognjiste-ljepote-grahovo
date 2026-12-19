@@ -18,7 +18,7 @@ function setMeta(selector: string, attr: string, value: string) {
   let el = document.head.querySelector<HTMLMetaElement>(selector);
   if (!el) {
     el = document.createElement("meta");
-    const [key, val] = selector.replace(/[\[\]"]/g, "").split("=");
+    const [key, val] = selector.slice(5, -1).replaceAll('"', "").split("=");
     el.setAttribute(key, val);
     document.head.appendChild(el);
   }
@@ -36,6 +36,7 @@ function setCanonical(href: string) {
 }
 
 export function useSEO(opts: SEOOptions) {
+  const jsonLd = opts.jsonLd ? JSON.stringify(opts.jsonLd) : undefined;
   useEffect(() => {
     const url = SITE_URL + opts.path;
     const image = opts.image ?? DEFAULT_IMAGE;
@@ -59,18 +60,18 @@ export function useSEO(opts: SEOOptions) {
     const scriptId = opts.jsonLdId ?? "ld-page";
     const existing = document.head.querySelector(`script#${scriptId}`);
     if (existing) existing.remove();
-    if (opts.jsonLd) {
+    if (jsonLd) {
       const s = document.createElement("script");
       s.type = "application/ld+json";
       s.id = scriptId;
-      s.textContent = JSON.stringify(opts.jsonLd);
+      s.textContent = jsonLd ?? "";
       document.head.appendChild(s);
     }
 
     return () => {
       document.head.querySelector(`script#${scriptId}`)?.remove();
     };
-  }, [opts.title, opts.description, opts.path, opts.image, opts.type, opts.jsonLdId, JSON.stringify(opts.jsonLd)]);
+  }, [opts.title, opts.description, opts.path, opts.image, opts.type, opts.jsonLdId, jsonLd]);
 }
 
 export const SITE_BASE_URL = SITE_URL;

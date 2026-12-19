@@ -39,9 +39,15 @@ export type Database = {
         Relationships: []
       }
       contact_messages: {
-        Row: { created_at: string; email: string; id: string; message: string; name: string; read_at: string | null; subject: string }
-        Insert: { created_at?: string; email: string; id?: string; message: string; name: string; read_at?: string | null; subject: string }
-        Update: { created_at?: string; email?: string; id?: string; message?: string; name?: string; read_at?: string | null; subject?: string }
+        Row: { created_at: string; email: string; id: string; message: string; name: string; notification_sent_at: string | null; read_at: string | null; subject: string }
+        Insert: { created_at?: string; email: string; id?: string; message: string; name: string; notification_sent_at?: string | null; read_at?: string | null; subject: string }
+        Update: { created_at?: string; email?: string; id?: string; message?: string; name?: string; notification_sent_at?: string | null; read_at?: string | null; subject?: string }
+        Relationships: []
+      }
+      page_views: {
+        Row: { id: number; path: string; referrer_origin: string | null; session_id: string; viewed_at: string }
+        Insert: { id?: number; path: string; referrer_origin?: string | null; session_id: string; viewed_at?: string }
+        Update: { id?: number; path?: string; referrer_origin?: string | null; session_id?: string; viewed_at?: string }
         Relationships: []
       }
       gallery_images: {

@@ -23,6 +23,13 @@ VITE_SITE_URL=https://www.ognjistebosanskograhovo.com
 
 Database schema and access policies are managed by the SQL files in `supabase/migrations`. Link the CLI to the intended project, then apply migrations with `supabase db push`.
 
+Contact form submissions are stored in Supabase and visible in the admin panel. Email alerts use the `notify-contact-message` Edge Function and Resend. Configure a verified sender address and the Resend API key as Supabase secrets, then deploy the function:
+
+```sh
+supabase secrets set RESEND_API_KEY=your-resend-api-key RESEND_FROM_EMAIL='Ognjište <notifications@your-verified-domain.example>'
+supabase functions deploy notify-contact-message
+```
+
 ## Production build
 
 ```sh

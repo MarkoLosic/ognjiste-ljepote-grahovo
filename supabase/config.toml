@@ -1,1 +1,4 @@
-project_id = "yjrvyzpqraaljaipflls"
+project_id = "kuqrvnhltfvloaqrqdbj"
+
+[functions.notify-contact-message]
+verify_jwt = false

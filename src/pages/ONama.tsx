@@ -53,19 +53,23 @@ export default function ONama() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSending(true);
-    const { error } = await supabase.from("contact_messages").insert({
+    const { data, error } = await supabase.from("contact_messages").insert({
       name: formData.name.trim(),
       email: formData.email.trim(),
       subject: formData.subject.trim(),
       message: formData.message.trim(),
-    });
+    }).select("id").single();
     setSending(false);
     if (error) {
       toast({ title: "Poruka nije poslana", description: "Pokušajte ponovo kasnije.", variant: "destructive" });
       return;
     }
+    const { error: notificationError } = await supabase.functions.invoke("notify-contact-message", {
+      body: { messageId: data.id },
+    });
     setSubmitted(true);
     setFormData({ name: "", email: "", subject: "", message: "" });
+    if (notificationError) toast({ title: "Poruka je sačuvana", description: "Email obavijest nije poslana. Administrator može vidjeti poruku u panelu." });
   };
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     setFormData(prev => ({

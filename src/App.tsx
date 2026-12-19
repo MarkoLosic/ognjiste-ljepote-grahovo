@@ -14,6 +14,7 @@ import ONama from "./pages/ONama";
 import Login from "./pages/Login";
 import AdminDashboard from "./pages/AdminDashboard";
 import NotFound from "./pages/NotFound";
+import { PageViewTracker } from "@/components/analytics/PageViewTracker";
 
 const queryClient = new QueryClient();
 
@@ -24,6 +25,7 @@ const App = () => (
         <Toaster />
         <Sonner />
         <BrowserRouter>
+          <PageViewTracker />
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/grad-i-sela" element={<GradISela />} />

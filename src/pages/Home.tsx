@@ -3,8 +3,7 @@ import { Link } from "react-router-dom";
 import { ArrowRight, Mountain, Trees, Camera } from "lucide-react";
 import { Layout } from "@/components/layout/Layout";
 import { HeroButton } from "@/components/ui/HeroButton";
-import { useSEO } from "@/lib/seo";
-import { SITE_BASE_URL } from "@/lib/seo";
+import { SITE_BASE_URL, useSEO } from "@/lib/seo";
 import heroImage from "@/assets/hero-mountains.jpg";
 import { BundledImage } from "@/components/ui/BundledImage";
 

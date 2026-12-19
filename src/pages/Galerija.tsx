@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Plus, ZoomIn, Trash2, Upload, ImagePlus, ChevronLeft, ChevronRight, Pencil } from "lucide-react";
 import { Layout } from "@/components/layout/Layout";
@@ -48,8 +48,9 @@ const ALLOWED_MIME_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'
 const ALLOWED_EXTENSIONS = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
 
 // Helper function to get user-friendly error messages
-function getUserFriendlyError(error: any, context: 'upload' | 'delete'): string {
-  const msg = error?.message?.toLowerCase() || '';
+function getUserFriendlyError(error: unknown, context: 'upload' | 'delete'): string {
+  const message = error && typeof error === "object" && "message" in error && typeof error.message === "string" ? error.message : "";
+  const msg = message.toLowerCase();
   
   if (msg.includes('policy') || msg.includes('permission') || msg.includes('denied')) {
     return 'Nemate dozvolu za ovu operaciju';
@@ -202,7 +203,7 @@ export default function Galerija() {
           }
           
           successCount++;
-        } catch (fileError: any) {
+        } catch (fileError: unknown) {
           console.error(`Error uploading ${file.name}:`, fileError);
           errorCount++;
           
@@ -238,7 +239,7 @@ export default function Galerija() {
 
       setShowUploadModal(false);
       setSelectedFiles([]);
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Upload error:", error);
       toast({
         title: "Greška",
@@ -280,7 +281,7 @@ export default function Galerija() {
         title: "Uspješno",
         description: "Slika je obrisana",
       });
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Delete error:", error);
       toast({
         title: "Greška",
@@ -338,11 +339,11 @@ export default function Galerija() {
 
       toast({ title: "Sačuvano", description: "SEO podaci su ažurirani." });
       closeSeoEditor();
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Error updating SEO:", error);
       toast({
         title: "Greška",
-        description: error.message || "Nije moguće sačuvati izmjene.",
+        description: error instanceof Error ? error.message : "Nije moguće sačuvati izmjene.",
         variant: "destructive",
       });
     } finally {
@@ -411,14 +412,14 @@ export default function Galerija() {
   };
 
   // Combine all images for navigation
-  const allImages = [
+  const allImages = useMemo(() => [
     ...dbImages.map(img => ({ src: img.image_url, title: img.title })),
     ...staticImages.map(img => ({ src: img.src, title: img.category }))
-  ];
+  ], [dbImages]);
 
   const selectedImage = selectedImageIndex !== null ? allImages[selectedImageIndex]?.src : null;
 
-  const navigateImage = (direction: 'prev' | 'next') => {
+  const navigateImage = useCallback((direction: 'prev' | 'next') => {
     if (selectedImageIndex === null) return;
     
     if (direction === 'prev') {
@@ -426,19 +427,19 @@ export default function Galerija() {
     } else {
       setSelectedImageIndex(selectedImageIndex === allImages.length - 1 ? 0 : selectedImageIndex + 1);
     }
-  };
+  }, [selectedImageIndex, allImages.length]);
 
-  const handleKeyDown = (e: KeyboardEvent) => {
+  const handleKeyDown = useCallback((e: KeyboardEvent) => {
     if (selectedImageIndex === null) return;
     if (e.key === 'ArrowLeft') navigateImage('prev');
     if (e.key === 'ArrowRight') navigateImage('next');
     if (e.key === 'Escape') setSelectedImageIndex(null);
-  };
+  }, [selectedImageIndex, navigateImage]);
 
   useEffect(() => {
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [selectedImageIndex]);
+  }, [handleKeyDown]);
 
   // Preload neighbouring images for snappy lightbox navigation
   useEffect(() => {
@@ -452,7 +453,7 @@ export default function Galerija() {
       img.decoding = "async";
       img.src = src;
     });
-  }, [selectedImageIndex, allImages.length]);
+  }, [selectedImageIndex, allImages]);
 
   const getTotalSize = () => {
     const totalBytes = selectedFiles.reduce((sum, file) => sum + file.size, 0);

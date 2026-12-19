@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { Layout } from "@/components/layout/Layout";
 import { supabase } from "@/integrations/supabase/client";
@@ -40,11 +40,7 @@ export default function Aktivnosti() {
     })),
   });
 
-  useEffect(() => {
-    fetchActivities();
-  }, [currentPage]);
-
-  const fetchActivities = async () => {
+  const fetchActivities = useCallback(async () => {
     setLoading(true);
     try {
       // First get total count
@@ -72,7 +68,11 @@ export default function Aktivnosti() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [currentPage]);
+
+  useEffect(() => {
+    void fetchActivities();
+  }, [fetchActivities]);
 
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString("hr-HR", {

@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from "react";
+import { useCallback, useEffect, useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Layout } from "@/components/layout/Layout";
@@ -23,6 +23,7 @@ import {
   X,
 } from "lucide-react";
 import { ContactMessages } from "@/components/admin/ContactMessages";
+import { AnalyticsDashboard } from "@/components/admin/AnalyticsDashboard";
 import { VillageImagesManager } from "@/components/admin/VillageImagesManager";
 import {
   Dialog,
@@ -37,6 +38,10 @@ interface Activity {
   description: string | null;
   image_url: string;
   created_at: string;
+}
+
+function errorMessage(error: unknown, fallback: string) {
+  return error instanceof Error ? error.message : fallback;
 }
 
 export default function AdminDashboard() {
@@ -85,13 +90,7 @@ export default function AdminDashboard() {
     }
   }, [isAdmin, adminLoading, user, navigate, toast]);
 
-  useEffect(() => {
-    if (isAdmin) {
-      fetchActivities();
-    }
-  }, [isAdmin]);
-
-  const fetchActivities = async () => {
+  const fetchActivities = useCallback(async () => {
     try {
       const { data, error } = await supabase
         .from("activities")
@@ -110,7 +109,11 @@ export default function AdminDashboard() {
     } finally {
       setLoadingActivities(false);
     }
-  };
+  }, [toast]);
+
+  useEffect(() => {
+    if (isAdmin) void fetchActivities();
+  }, [isAdmin, fetchActivities]);
 
   const handleFileSelect = (file: File) => {
     if (!file.type.startsWith('image/')) {
@@ -236,11 +239,11 @@ export default function AdminDashboard() {
 
       // Refresh list
       fetchActivities();
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Error creating activity:", error);
       toast({
         title: "Greška",
-        description: error.message || "Nije moguće dodati aktivnost.",
+        description: errorMessage(error, "Nije moguće dodati aktivnost."),
         variant: "destructive",
       });
     } finally {
@@ -283,11 +286,11 @@ export default function AdminDashboard() {
       });
 
       setActivities(prev => prev.filter(a => a.id !== activity.id));
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Error deleting activity:", error);
       toast({
         title: "Greška",
-        description: error.message || "Nije moguće obrisati aktivnost.",
+        description: errorMessage(error, "Nije moguće obrisati aktivnost."),
         variant: "destructive",
       });
     } finally {
@@ -438,11 +441,11 @@ export default function AdminDashboard() {
 
       closeEditDialog();
       fetchActivities();
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Error updating activity:", error);
       toast({
         title: "Greška",
-        description: error.message || "Nije moguće ažurirati aktivnost.",
+        description: errorMessage(error, "Nije moguće ažurirati aktivnost."),
         variant: "destructive",
       });
     } finally {
@@ -494,9 +497,7 @@ export default function AdminDashboard() {
       {/* Analytics Section */}
       <section className="py-8 md:py-12 bg-muted/30">
         <div className="container mx-auto px-4">
-          <div className="rounded-xl border bg-card p-6 text-muted-foreground">
-            Analitika posjeta nije povezana. Ovaj panel će se prikazati kada se podesi stvarni izvor analitike.
-          </div>
+          <AnalyticsDashboard />
         </div>
       </section>
 
