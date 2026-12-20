@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/AuthContext";
 import { useAdmin } from "@/hooks/useAdmin";
-import logo from "@/assets/logo.png";
+import logo from "@/assets/logo-small.png";
 
 const navLinks = [
   { href: "/", label: "Početna" },
@@ -31,6 +31,8 @@ export function Navbar() {
             <img 
               src={logo} 
               alt={'Planinarsko Ekološko Društvo "Ognjište Bosansko Grahovo"'} 
+              width={167}
+              height={160}
               className="h-12 md:h-16 w-auto transition-transform group-hover:scale-105"
             />
           </Link>

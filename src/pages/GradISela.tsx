@@ -139,7 +139,7 @@ export default function GradISela() {
             duration: 0.6,
             delay: 0.1
           }} className="relative">
-              <BundledImage alt="Centar Bosanskog Grahova" loading="lazy" decoding="async" className="rounded-lg shadow-lg w-full h-[400px] object-cover" src="/uploads/town-center.jpg" webpSrc="/uploads/town-center.webp" />
+              <BundledImage alt="Centar Bosanskog Grahova" sizes="(min-width: 768px) 50vw, 100vw" loading="lazy" decoding="async" className="rounded-lg shadow-lg w-full h-[400px] object-cover" src="/uploads/town-center.jpg" webpSrc="/uploads/town-center.webp" />
               <div className="absolute -bottom-4 -left-4 w-24 h-24 bg-primary rounded-lg -z-10" />
             </motion.div>
           </div>
@@ -204,7 +204,7 @@ export default function GradISela() {
               duration: 0.6,
               delay: 0.2
             }} className={`relative ${village.reverse ? "md:col-start-1 md:row-start-1" : ""}`}>
-                  <BundledImage src={village.image} alt={`Selo ${village.name}`} loading="lazy" decoding="async" className="rounded-lg shadow-lg w-full h-[350px] md:h-[400px] object-cover" />
+                  <BundledImage src={village.image} alt={`Selo ${village.name}`} sizes="(min-width: 768px) 50vw, 100vw" loading="lazy" decoding="async" className="rounded-lg shadow-lg w-full h-[350px] md:h-[400px] object-cover" />
                   <div className={`absolute -bottom-4 ${village.reverse ? "-right-4" : "-left-4"} w-20 h-20 bg-accent/30 rounded-lg -z-10`} />
                 </motion.div>
               </motion.div>)}
@@ -249,7 +249,7 @@ export default function GradISela() {
           }}>
                 <Link to="/ostala-sela" className="card-nature group block h-full hover:shadow-xl transition-shadow">
                   <div className="relative h-48 overflow-hidden">
-                    <BundledImage src={village.image} alt={`Selo ${village.name}`} loading="lazy" decoding="async" className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
+                    <BundledImage src={village.image} alt={`Selo ${village.name}`} sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" loading="lazy" decoding="async" className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
                   </div>
                   <div className="p-5">
                     <h3 className="font-serif text-xl font-semibold text-foreground mb-2">

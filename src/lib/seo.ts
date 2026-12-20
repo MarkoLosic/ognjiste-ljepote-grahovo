@@ -2,7 +2,7 @@ import { useEffect } from "react";
 
 const SITE_URL = (import.meta.env.VITE_SITE_URL || "https://www.ognjistebosanskograhovo.com").replace(/\/$/, "");
 const DEFAULT_IMAGE =
-  `${SITE_URL}/uploads/town-center.jpg`;
+  `${SITE_URL}/og-image.jpg`;
 
 type SEOOptions = {
   title: string;
@@ -85,7 +85,7 @@ export const ORGANIZATION_SCHEMA = {
   url: SITE_URL,
   email: "ognjistebosanskograhovo@gmail.com",
   telephone: "+38765321321",
-  image: `${SITE_URL}/uploads/town-center.jpg`,
+  image: `${SITE_URL}/og-image.jpg`,
   address: {
     "@type": "PostalAddress",
     streetAddress: "Maršala Tita bb",

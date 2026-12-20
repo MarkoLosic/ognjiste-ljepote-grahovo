@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { Facebook, Instagram, Mail, MapPin, Phone } from "lucide-react";
-import logo from "@/assets/logo.png";
+import logo from "@/assets/logo-small.png";
 
 const quickLinks = [
   { href: "/", label: "Početna" },
@@ -23,6 +23,8 @@ export function Footer() {
                 alt={'Planinarsko Ekološko Društvo "Ognjište Bosansko Grahovo"'} 
                 loading="lazy"
                 decoding="async"
+                width={167}
+                height={160}
                 className="h-20 w-auto brightness-0 invert"
               />
             </Link>

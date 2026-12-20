@@ -5,6 +5,13 @@ interface SmartImageProps extends ImgHTMLAttributes<HTMLImageElement> {
   alt: string;
   /** Optional verified WebP source. When omitted, use the original image. */
   webpSrc?: string;
+  /**
+   * Optional `srcset` of resized WebP variants (e.g. "a-480.webp 480w, ...").
+   * Only used together with `webpSrc`; the original stays the <img> fallback.
+   */
+  webpSrcSet?: string;
+  /** Layout width hint for `webpSrcSet`, e.g. "(min-width: 1024px) 33vw, 100vw". */
+  sizes?: string;
   /** Set true for above-the-fold images (disables lazy loading). */
   eager?: boolean;
 }
@@ -20,6 +27,8 @@ export function SmartImage({
   src,
   alt,
   webpSrc,
+  webpSrcSet,
+  sizes,
   eager = false,
   className,
   onError,
@@ -54,7 +63,7 @@ export function SmartImage({
 
   return (
     <picture>
-      <source srcSet={webp} type="image/webp" />
+      <source srcSet={webpSrcSet || webp} sizes={webpSrcSet ? sizes : undefined} type="image/webp" />
       {imgEl}
     </picture>
   );

@@ -1,0 +1,164 @@
+{
+  "crni-lug": {
+    "width": 1920,
+    "widths": [
+      480,
+      960,
+      1440
+    ]
+  },
+  "dinara-mountain": {
+    "width": 1920,
+    "widths": [
+      480,
+      960,
+      1440
+    ]
+  },
+  "dinara-new": {
+    "width": 1920,
+    "widths": [
+      480,
+      960,
+      1440
+    ]
+  },
+  "hero-mountains": {
+    "width": 1920,
+    "widths": [
+      480,
+      960,
+      1440
+    ]
+  },
+  "jadovnik-mountain": {
+    "width": 1920,
+    "widths": [
+      480,
+      960,
+      1440
+    ]
+  },
+  "korita": {
+    "width": 1920,
+    "widths": [
+      480,
+      960,
+      1440
+    ]
+  },
+  "obljaj": {
+    "width": 1920,
+    "widths": [
+      480,
+      960,
+      1440
+    ]
+  },
+  "peci": {
+    "width": 1824,
+    "widths": [
+      480,
+      960,
+      1440
+    ]
+  },
+  "preodac": {
+    "width": 1824,
+    "widths": [
+      480,
+      960,
+      1440
+    ]
+  },
+  "resanovci": {
+    "width": 1920,
+    "widths": [
+      480,
+      960,
+      1440
+    ]
+  },
+  "sator-mountain": {
+    "width": 1920,
+    "widths": [
+      480,
+      960,
+      1440
+    ]
+  },
+  "staretina-mountain": {
+    "width": 1920,
+    "widths": [
+      480,
+      960,
+      1440
+    ]
+  },
+  "stozista": {
+    "width": 1920,
+    "widths": [
+      480,
+      960,
+      1440
+    ]
+  },
+  "town-center": {
+    "width": 1024,
+    "widths": [
+      480
+    ]
+  },
+  "uilica-mountain": {
+    "width": 1824,
+    "widths": [
+      480,
+      960,
+      1440
+    ]
+  },
+  "unista": {
+    "width": 1920,
+    "widths": [
+      480,
+      960,
+      1440
+    ]
+  },
+  "village-1": {
+    "width": 800,
+    "widths": [
+      480
+    ]
+  },
+  "village-2": {
+    "width": 800,
+    "widths": [
+      480
+    ]
+  },
+  "village-generic-1": {
+    "width": 1024,
+    "widths": [
+      480
+    ]
+  },
+  "village-generic-2": {
+    "width": 1024,
+    "widths": [
+      480
+    ]
+  },
+  "village-generic-3": {
+    "width": 1024,
+    "widths": [
+      480
+    ]
+  },
+  "village-generic-4": {
+    "width": 1024,
+    "widths": [
+      480
+    ]
+  }
+}

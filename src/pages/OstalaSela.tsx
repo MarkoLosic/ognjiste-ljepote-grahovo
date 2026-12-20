@@ -361,6 +361,7 @@ export default function OstalaSela() {
               >
                 <div className="relative h-48 overflow-hidden">
                   <BundledImage
+                    sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
                     src={resolveImage(village)}
                     alt={`Selo ${village.name}`}
                     loading="lazy"
@@ -398,6 +399,7 @@ export default function OstalaSela() {
             <>
               <div className="relative h-64 sm:h-80 w-full overflow-hidden">
                 <BundledImage
+                  sizes="(min-width: 672px) 672px, 100vw"
                   src={resolveImage(selected)}
                   alt={`Selo ${selected.name}`}
                   loading="lazy"

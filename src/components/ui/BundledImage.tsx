@@ -1,31 +1,19 @@
 import { ImgHTMLAttributes } from "react";
 import { SmartImage } from "@/components/ui/SmartImage";
-
-const originalAssets = import.meta.glob("/src/assets/*.jpg", {
-  eager: true,
-  query: "?url",
-  import: "default",
-}) as Record<string, string>;
-const webpAssets = import.meta.glob("/src/assets/*.webp", {
-  eager: true,
-  query: "?url",
-  import: "default",
-}) as Record<string, string>;
-
-const webpByOriginal = new Map(
-  Object.entries(originalAssets).flatMap(([path, originalUrl]) => {
-    const webpUrl = webpAssets[path.replace(/\.jpg$/, ".webp")];
-    return webpUrl ? [[originalUrl, webpUrl] as const] : [];
-  }),
-);
+import { getBundledWebpSources, uploadsSrcSet } from "@/lib/bundledImages";
 
 type BundledImageProps = ImgHTMLAttributes<HTMLImageElement> & {
   src: string;
   alt: string;
   eager?: boolean;
   webpSrc?: string;
+  /** Layout width hint so the browser can pick the smallest suitable variant. */
+  sizes?: string;
 };
 
-export function BundledImage({ src, webpSrc, ...props }: BundledImageProps) {
-  return <SmartImage src={src} webpSrc={webpSrc ?? webpByOriginal.get(src)} {...props} />;
+export function BundledImage({ src, webpSrc, sizes = "100vw", ...props }: BundledImageProps) {
+  const bundled = getBundledWebpSources(src);
+  const resolvedWebp = webpSrc ?? bundled?.webpSrc;
+  const webpSrcSet = webpSrc ? uploadsSrcSet(webpSrc) : bundled?.webpSrcSet;
+  return <SmartImage src={src} webpSrc={resolvedWebp} webpSrcSet={webpSrcSet} sizes={sizes} {...props} />;
 }

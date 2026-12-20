@@ -13,6 +13,8 @@ export default defineConfig(({ mode }) => ({
   },
   plugins: [react()],
   build: {
+    // Lets scripts/prerender-pages.mjs map /src/assets/* to the hashed build URLs.
+    manifest: true,
     rollupOptions: {
       output: {
         manualChunks(id) {

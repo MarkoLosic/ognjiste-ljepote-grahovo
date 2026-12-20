@@ -134,6 +134,7 @@ export default function Planine() {
               >
                 <div className="relative">
                   <BundledImage
+                    sizes="(min-width: 768px) 50vw, 100vw"
                     src={mountain.image}
                     alt={`Planina ${mountain.name}`}
                     loading="lazy"

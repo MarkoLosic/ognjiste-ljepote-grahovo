@@ -13,6 +13,8 @@ import { useToast } from "@/hooks/use-toast";
 import { Progress } from "@/components/ui/progress";
 import { SmartImage } from "@/components/ui/SmartImage";
 import { BundledImage } from "@/components/ui/BundledImage";
+import { preferredFullImageUrl } from "@/lib/bundledImages";
+import { prepareImageUpload } from "@/lib/prepareImageUpload";
 import { useSEO } from "@/lib/seo";
 import heroImage from "@/assets/hero-mountains.jpg";
 import dinaraImage from "@/assets/dinara-mountain.jpg";
@@ -143,10 +145,14 @@ export default function Galerija() {
         
         try {
           // Validate file extension
-          const fileExt = file.name.split(".").pop()?.toLowerCase() || 'jpg';
-          if (!ALLOWED_EXTENSIONS.includes(fileExt)) {
-            throw new Error(`Nedozvoljen tip datoteke: ${fileExt}`);
+          const originalExt = file.name.split(".").pop()?.toLowerCase() || 'jpg';
+          if (!ALLOWED_EXTENSIONS.includes(originalExt)) {
+            throw new Error(`Nedozvoljen tip datoteke: ${originalExt}`);
           }
+
+          // Shrink large photos before upload; the result becomes the stored original.
+          const uploadFile = await prepareImageUpload(file);
+          const fileExt = uploadFile.name.split(".").pop()?.toLowerCase() || originalExt;
           
           // Generate unique filename with random string to avoid collisions
           const randomId = Math.random().toString(36).substring(2, 10);
@@ -157,7 +163,7 @@ export default function Galerija() {
 
           const { error: uploadError, data: uploadData } = await supabase.storage
             .from("gallery")
-            .upload(filePath, file, {
+            .upload(filePath, uploadFile, {
               cacheControl: '3600',
               upsert: false
             });
@@ -453,7 +459,7 @@ export default function Galerija() {
     neighbours.forEach((src) => {
       const img = new Image();
       img.decoding = "async";
-      img.src = src;
+      img.src = preferredFullImageUrl(src);
     });
   }, [selectedImageIndex, allImages]);
 
@@ -510,10 +516,9 @@ export default function Galerija() {
                   className="relative group cursor-pointer overflow-hidden rounded-lg"
                   onClick={() => setSelectedImageSrc(image.image_url)}
                 >
-                  <img
+                  <SmartImage
                     src={image.image_url}
                     alt={image.alt_text || image.title || "Galerija slika"}
-                    loading="lazy"
                     className="w-full h-64 object-cover transition-transform duration-500 group-hover:scale-110"
                   />
                   <div className="absolute inset-0 bg-foreground/0 group-hover:bg-foreground/40 transition-colors duration-300 flex items-center justify-center pointer-events-none">
@@ -577,6 +582,7 @@ export default function Galerija() {
                 <BundledImage
                   src={image.src}
                   alt={image.alt}
+                  sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
                   loading="lazy"
                   className="w-full h-64 object-cover transition-transform duration-500 group-hover:scale-110"
                 />
@@ -652,9 +658,10 @@ export default function Galerija() {
                       : 'opacity-50 hover:opacity-80'
                   }`}
                 >
-                  <SmartImage
+                  <BundledImage
                     src={img.src}
                     alt={img.title || `Slika ${index + 1}`}
+                    sizes="80px"
                     className="w-full h-full object-cover"
                   />
                 </button>
@@ -683,7 +690,7 @@ export default function Galerija() {
                 }
               }}
             >
-              <SmartImage
+              <BundledImage
                 src={selectedImage}
                 alt="Uvećana slika"
                 eager

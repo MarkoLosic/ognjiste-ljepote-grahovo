@@ -1,4 +1,4 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import React from "react";
 import { renderToString } from "react-dom/server";
@@ -97,6 +97,24 @@ const vite = await createServer({
   optimizeDeps: { noDiscovery: true, include: [] },
 });
 const baseHtml = await readFile(path.join(outputDir, "index.html"), "utf8");
+
+// The SSR dev server renders imported assets as /src/assets/... URLs, which do
+// not exist in production (Vercel would answer them with index.html). Map them
+// to the hashed files of the client build so images load before hydration and
+// the markup matches what the client renders.
+const manifestPath = path.join(outputDir, ".vite", "manifest.json");
+const buildManifest = JSON.parse(await readFile(manifestPath, "utf8"));
+const assetUrls = new Map(
+  Object.entries(buildManifest)
+    .filter(([source]) => source.startsWith("src/assets/"))
+    .map(([source, entry]) => [`/${source}`, `/${entry.file}`]),
+);
+function withBuildAssetUrls(html) {
+  const result = html.replace(/\/src\/assets\/[^\s"'),]+/g, (url) => assetUrls.get(url) ?? url);
+  const missing = result.match(/\/src\/assets\/[^\s"'),]+/g);
+  if (missing) throw new Error(`No build file for ${[...new Set(missing)].join(", ")}`);
+  return result;
+}
 
 try {
   const [
@@ -213,7 +231,7 @@ try {
     html = html.replace('<div id="root"></div>', `<div id="root" data-prerendered="true">${rendered}</div>`);
 
     await mkdir(path.dirname(destination), { recursive: true });
-    await writeFile(destination, html);
+    await writeFile(destination, withBuildAssetUrls(html));
     console.log(`Prerendered ${page.path}`);
   }
 
@@ -278,7 +296,7 @@ try {
         html = html.replace('<div id="root"></div>', `<div id="root" data-prerendered="true">${rendered}</div>`);
         const destination = path.join(outputDir, "aktivnosti", String(activity.id), "index.html");
         await mkdir(path.dirname(destination), { recursive: true });
-        await writeFile(destination, html);
+        await writeFile(destination, withBuildAssetUrls(html));
       }
       console.log(`Prerendered ${allActivities.length} activity pages`);
     } catch (error) {
@@ -288,3 +306,6 @@ try {
 } finally {
   await vite.close();
 }
+
+// The manifest is only needed here; do not deploy it.
+await rm(path.join(outputDir, ".vite"), { recursive: true, force: true });

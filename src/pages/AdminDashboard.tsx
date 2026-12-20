@@ -5,6 +5,7 @@ import { Layout } from "@/components/layout/Layout";
 import { useAuth } from "@/contexts/AuthContext";
 import { useAdmin } from "@/hooks/useAdmin";
 import { supabase } from "@/integrations/supabase/client";
+import { prepareImageUpload } from "@/lib/prepareImageUpload";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -198,12 +199,13 @@ export default function AdminDashboard() {
 
     try {
       // Upload image
-      const fileName = generateUniqueFileName(selectedFile.name);
+      const uploadFile = await prepareImageUpload(selectedFile);
+      const fileName = generateUniqueFileName(uploadFile.name);
       const filePath = `activities/${fileName}`;
 
       const { error: uploadError } = await supabase.storage
         .from("activities")
-        .upload(filePath, selectedFile);
+        .upload(filePath, uploadFile);
 
       if (uploadError) throw uploadError;
 
@@ -394,12 +396,13 @@ export default function AdminDashboard() {
 
       // If a new file is selected, upload it
       if (editSelectedFile) {
-        const fileName = generateUniqueFileName(editSelectedFile.name);
+        const uploadFile = await prepareImageUpload(editSelectedFile);
+        const fileName = generateUniqueFileName(uploadFile.name);
         const filePath = `activities/${fileName}`;
 
         const { error: uploadError } = await supabase.storage
           .from("activities")
-          .upload(filePath, editSelectedFile);
+          .upload(filePath, uploadFile);
 
         if (uploadError) throw uploadError;
 
