@@ -1,38 +1,18 @@
-import { useCallback, useEffect, useState } from "react";
+import { EventCalendar } from "@/components/EventCalendar";
+import { useState } from "react";
 import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
 import { Layout } from "@/components/layout/Layout";
-import { supabase } from "@/integrations/supabase/client";
 import { Calendar, Loader2, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useSEO } from "@/lib/seo";
-import type { ActivityRecord } from "@/pages/Aktivnost";
-
-const ITEMS_PER_PAGE = 5;
-
-interface ActivitySnapshot {
-  activities: ActivityRecord[];
-  count: number;
-}
-
-function readPrerenderedActivities(): ActivitySnapshot | null {
-  if (typeof document === "undefined") return null;
-  const data = document.getElementById("prerender-data")?.textContent;
-  if (!data) return null;
-  try {
-    return JSON.parse(data) as ActivitySnapshot;
-  } catch {
-    return null;
-  }
-}
+import { formatActivityDate, ITEMS_PER_PAGE, useActivities, type ActivitySnapshot } from "@/hooks/useActivities";
 
 export default function Aktivnosti({ initialData }: { initialData?: ActivitySnapshot }) {
-  const [prerendered] = useState(() => initialData ?? readPrerenderedActivities());
-  const [activities, setActivities] = useState<ActivityRecord[]>(prerendered?.activities ?? []);
-  const [loading, setLoading] = useState(!prerendered);
   const [currentPage, setCurrentPage] = useState(1);
-  const [totalCount, setTotalCount] = useState(prerendered?.count ?? 0);
-
+  const { data, isPending, isError, refetch } = useActivities(currentPage, initialData);
+  const activities = data?.activities ?? [];
+  const totalCount = data?.count ?? 0;
   const totalPages = Math.ceil(totalCount / ITEMS_PER_PAGE);
 
   useSEO({
@@ -50,49 +30,6 @@ export default function Aktivnosti({ initialData }: { initialData?: ActivitySnap
       description: a.description ?? undefined,
     })),
   });
-
-  const fetchActivities = useCallback(async () => {
-    if (currentPage !== 1 || !prerendered) setLoading(true);
-    try {
-      // First get total count
-      const { count, error: countError } = await supabase
-        .from("activities")
-        .select("id", { count: "exact", head: true });
-
-      if (countError) throw countError;
-      setTotalCount(count || 0);
-
-      // Then fetch paginated data
-      const from = (currentPage - 1) * ITEMS_PER_PAGE;
-      const to = from + ITEMS_PER_PAGE - 1;
-
-      const { data, error } = await supabase
-        .from("activities")
-        .select("id, title, description, image_url, created_at")
-        .order("created_at", { ascending: false })
-        .range(from, to);
-
-      if (error) throw error;
-      setActivities(data || []);
-    } catch (error) {
-      console.error("Error fetching activities:", error);
-    } finally {
-      setLoading(false);
-    }
-  }, [currentPage, prerendered]);
-
-  useEffect(() => {
-    void fetchActivities();
-  }, [fetchActivities]);
-
-  const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString("bs-BA", {
-      day: "numeric",
-      month: "long",
-      year: "numeric",
-      timeZone: "Europe/Sarajevo",
-    });
-  };
 
   const goToPage = (page: number) => {
     setCurrentPage(page);
@@ -137,7 +74,7 @@ export default function Aktivnosti({ initialData }: { initialData?: ActivitySnap
   return (
     <Layout>
       {/* Hero Section */}
-      <section className="relative py-20 md:py-28 bg-gradient-to-b from-muted/50 to-background">
+      <section className="relative py-12 md:py-16 bg-gradient-to-b from-muted/50 to-background">
         <div className="container mx-auto px-4 text-center">
           <motion.h1
             initial={{ opacity: 0, y: 20 }}
@@ -158,18 +95,28 @@ export default function Aktivnosti({ initialData }: { initialData?: ActivitySnap
         </div>
       </section>
 
+      <EventCalendar />
+
       {/* Activities Section */}
       <section className="py-16 md:py-24">
-        <div className="container mx-auto px-4">
-          {loading ? (
+        <div className="container mx-auto max-w-6xl px-4 sm:px-6">
+          <h2 className="mb-6 font-serif text-3xl font-semibold md:text-4xl">Objave društva</h2>
+          {isError && (
+            <div role="alert" className="mb-8 space-y-4 text-center">
+              <p>Nije moguće učitati aktivnosti. Provjerite internet vezu.</p>
+              <Button variant="outline" onClick={() => void refetch()}>Pokušaj ponovo</Button>
+              {currentPage > 1 && <Button onClick={() => goToPage(1)}>Prva stranica</Button>}
+            </div>
+          )}
+          {isPending ? (
             <div className="flex justify-center items-center py-20">
               <Loader2 className="h-8 w-8 animate-spin text-primary" />
             </div>
-          ) : activities.length === 0 ? (
+          ) : isError && !activities.length ? null : activities.length === 0 ? (
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              className="text-center py-20"
+              className="py-2"
             >
               <p className="text-muted-foreground text-lg">
                 Trenutno nema objavljenih aktivnosti.
@@ -214,7 +161,7 @@ export default function Aktivnosti({ initialData }: { initialData?: ActivitySnap
                       <div className="flex items-center gap-2 text-sm text-muted-foreground mb-4">
                         <Calendar className="h-4 w-4" />
                         <time dateTime={activity.created_at}>
-                          {formatDate(activity.created_at)}
+                          {formatActivityDate(activity.created_at)}
                         </time>
                       </div>
 
@@ -255,13 +202,14 @@ export default function Aktivnosti({ initialData }: { initialData?: ActivitySnap
                     <ChevronLeft className="h-4 w-4" />
                   </Button>
                   
-                  <div className="flex items-center gap-1">
+                  <div className="hidden sm:flex items-center gap-1">
                     {renderPageNumbers().map((page, index) => (
                       typeof page === "number" ? (
                         <Button
                           key={index}
                           variant={currentPage === page ? "default" : "outline"}
                           size="icon"
+                          aria-current={currentPage === page ? "page" : undefined}
                           onClick={() => goToPage(page)}
                           className="h-10 w-10"
                         >

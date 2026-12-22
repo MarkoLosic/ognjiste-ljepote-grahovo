@@ -18,7 +18,7 @@ function setMeta(selector: string, attr: string, value: string) {
   let el = document.head.querySelector<HTMLMetaElement>(selector);
   if (!el) {
     el = document.createElement("meta");
-    const [key, val] = selector.slice(5, -1).replaceAll('"', "").split("=");
+    const [key, val] = selector.slice(5, -1).replace(/"/g, "").split("=");
     el.setAttribute(key, val);
     document.head.appendChild(el);
   }

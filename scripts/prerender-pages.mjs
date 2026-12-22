@@ -10,7 +10,7 @@ import { StaticRouter } from "react-router-dom/server.js";
 const rootDir = process.cwd();
 const outputDir = path.join(rootDir, "dist");
 const env = { ...loadEnv("production", rootDir, "VITE_"), ...process.env };
-const siteUrl = (process.env.VITE_SITE_URL || "https://www.ognjistebosanskograhovo.com")
+const siteUrl = (env.VITE_SITE_URL || "https://www.ognjistebosanskograhovo.com")
   .trim()
   .replace(/\/$/, "");
 
@@ -133,12 +133,15 @@ try {
     vite.ssrLoadModule("/src/lib/seo.ts"),
   ]);
 
+  // Check the migration once per build instead of making every gallery visitor
+  // issue a failing request on installations that still use the old schema.
+  let legacyGallery = false;
   let activitySnapshot = null;
   let activitySnapshotLoaded = false;
   let allActivities = [];
   if (env.VITE_SUPABASE_URL && env.VITE_SUPABASE_PUBLISHABLE_KEY) {
     try {
-      const response = await fetch(`${env.VITE_SUPABASE_URL}/rest/v1/activities?select=id,title,description,image_url,created_at&order=created_at.desc`, {
+      const response = await fetch(`${env.VITE_SUPABASE_URL}/rest/v1/activities?select=id,title,description,image_url,created_at&order=created_at.desc,id.desc`, {
         headers: {
           apikey: env.VITE_SUPABASE_PUBLISHABLE_KEY,
         },
@@ -154,7 +157,21 @@ try {
     }
   }
 
+  if (env.VITE_SUPABASE_URL && env.VITE_SUPABASE_PUBLISHABLE_KEY) {
+    try {
+      const response = await fetch(`${env.VITE_SUPABASE_URL}/rest/v1/gallery_images?select=category&limit=0`, {
+        headers: { apikey: env.VITE_SUPABASE_PUBLISHABLE_KEY },
+        signal: AbortSignal.timeout(4000),
+      });
+      legacyGallery = response.status === 400 && (await response.json()).code === "42703";
+      if (legacyGallery) console.log("Gallery uses automatic categories until the category migration is applied.");
+    } catch {
+      // If offline at build time the client can still detect support at runtime.
+    }
+  }
+
   for (const page of pages) {
+    const showActivities = activitySnapshotLoaded && (page.path === "/" || page.path === "/aktivnosti");
     const pageModule = await vite.ssrLoadModule(page.module);
     const { default: Page } = pageModule;
     const app = React.createElement(
@@ -164,7 +181,7 @@ try {
         React.Fragment,
         null,
         React.createElement(PageViewTracker),
-        React.createElement(Page, page.path === "/aktivnosti" && activitySnapshotLoaded
+        React.createElement(Page, showActivities
           ? { initialData: activitySnapshot }
           : undefined),
       ),
@@ -195,7 +212,9 @@ try {
       ? path.join(outputDir, "index.html")
       : path.join(outputDir, page.path.slice(1), "index.html");
 
-    let html = baseHtml;
+    let html = legacyGallery
+      ? baseHtml.replace("</head>", '<meta name="gallery-categories" content="automatic" /></head>')
+      : baseHtml;
     html = html.replace(/<title>[^<]*<\/title>/i, `<title>${escapeHtml(page.title)}</title>`);
     html = setMeta(html, 'name="description"', `<meta name="description" content="${escapeHtml(page.description)}" />`);
     html = setMeta(html, 'property="og:title"', `<meta property="og:title" content="${escapeHtml(page.title)}" />`);
@@ -224,11 +243,11 @@ try {
       const jsonLdScript = JSON.stringify(jsonLd).replaceAll("<", "\\u003c");
       html = html.replace("</head>", `    <script id="${jsonLdId}" type="application/ld+json">${jsonLdScript}</script>\n  </head>`);
     }
-    if (page.path === "/aktivnosti" && activitySnapshotLoaded) {
+    if (showActivities) {
       const data = JSON.stringify(activitySnapshot).replaceAll("<", "\\u003c");
-      html = html.replace("</head>", `    <script id="prerender-data" type="application/json">${data}</script>\n  </head>`);
+      html = html.replace("</head>", () => `    <script id="prerender-data" type="application/json">${data}</script>\n  </head>`);
     }
-    html = html.replace('<div id="root"></div>', `<div id="root" data-prerendered="true">${rendered}</div>`);
+    html = html.replace('<div id="root"></div>', () => `<div id="root" data-prerendered="${page.path}">${rendered}</div>`);
 
     await mkdir(path.dirname(destination), { recursive: true });
     await writeFile(destination, withBuildAssetUrls(html));
@@ -293,7 +312,7 @@ try {
         const jsonLd = JSON.stringify(activitySchema(activity)).replaceAll("<", "\\u003c");
         const data = JSON.stringify(activity).replaceAll("<", "\\u003c");
         html = html.replace("</head>", `    <script id="ld-activity" type="application/ld+json">${jsonLd}</script>\n    <script id="prerender-data" type="application/json">${data}</script>\n  </head>`);
-        html = html.replace('<div id="root"></div>', `<div id="root" data-prerendered="true">${rendered}</div>`);
+        html = html.replace('<div id="root"></div>', () => `<div id="root" data-prerendered="${route}">${rendered}</div>`);
         const destination = path.join(outputDir, "aktivnosti", String(activity.id), "index.html");
         await mkdir(path.dirname(destination), { recursive: true });
         await writeFile(destination, withBuildAssetUrls(html));

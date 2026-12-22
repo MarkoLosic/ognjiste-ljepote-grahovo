@@ -1,8 +1,9 @@
+import { lazy, Suspense, useEffect } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, useLocation, useNavigationType } from "react-router-dom";
 import { AuthProvider } from "@/contexts/AuthContext";
 import Home from "./pages/Home";
 import GradISela from "./pages/GradISela";
@@ -13,11 +14,28 @@ import Aktivnosti from "./pages/Aktivnosti";
 import Aktivnost from "./pages/Aktivnost";
 import ONama from "./pages/ONama";
 import Login from "./pages/Login";
-import AdminDashboard from "./pages/AdminDashboard";
 import NotFound from "./pages/NotFound";
 import { PageViewTracker } from "@/components/analytics/PageViewTracker";
 
 const queryClient = new QueryClient();
+const AdminDashboard = lazy(() => import("./pages/AdminDashboard"));
+
+function ScrollOnNavigation() {
+  const { pathname, hash, key } = useLocation();
+  const navigation = useNavigationType();
+
+  useEffect(() => {
+    if (navigation === "POP" && key !== "default") return;
+    const target = hash && document.getElementById(hash.slice(1));
+    if (target) {
+      target.scrollIntoView();
+    } else if (navigation === "PUSH") {
+      window.scrollTo(0, 0);
+    }
+  }, [pathname, hash, navigation, key]);
+
+  return null;
+}
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
@@ -27,6 +45,7 @@ const App = () => (
         <Sonner />
         <BrowserRouter>
           <PageViewTracker />
+          <ScrollOnNavigation />
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/grad-i-sela" element={<GradISela />} />
@@ -37,7 +56,11 @@ const App = () => (
             <Route path="/aktivnosti/:activityId" element={<Aktivnost />} />
             <Route path="/o-nama" element={<ONama />} />
             <Route path="/login" element={<Login />} />
-            <Route path="/admin" element={<AdminDashboard />} />
+            <Route path="/admin" element={
+              <Suspense fallback={<p role="status">Učitavanje...</p>}>
+                <AdminDashboard />
+              </Suspense>
+            } />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
           </Routes>

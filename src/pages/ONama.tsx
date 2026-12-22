@@ -31,24 +31,40 @@ export default function ONama() {
   const { toast } = useToast();
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSending(true);
-    const { data, error } = await supabase.from("contact_messages").insert({
+    if (sending || submitted) return;
+    const message = {
       name: formData.name.trim(),
       email: formData.email.trim(),
       subject: formData.subject.trim(),
       message: formData.message.trim(),
-    }).select("id").single();
-    setSending(false);
-    if (error) {
-      toast({ title: "Poruka nije poslana", description: "Pokušajte ponovo kasnije.", variant: "destructive" });
+    };
+    if (Object.values(message).some(value => !value)) {
+      toast({ title: "Popunite sva polja", description: "Polja ne mogu sadržavati samo razmake.", variant: "destructive" });
       return;
     }
-    const { error: notificationError } = await supabase.functions.invoke("notify-contact-message", {
-      body: { messageId: data.id },
-    });
+
+    setSending(true);
+    // Visitors can insert messages, but only admins may read them back.
+    const messageId = crypto.randomUUID?.();
+    try {
+      const { error } = await supabase.from("contact_messages").insert({ id: messageId, ...message });
+      if (error) throw error;
+    } catch {
+      toast({ title: "Poruka nije poslana", description: "Pokušajte ponovo kasnije.", variant: "destructive" });
+      return;
+    } finally {
+      setSending(false);
+    }
+
     setSubmitted(true);
     setFormData({ name: "", email: "", subject: "", message: "" });
-    if (notificationError) toast({ title: "Poruka je sačuvana", description: "Email obavijest nije poslana. Administrator može vidjeti poruku u panelu." });
+    try {
+      if (!messageId) throw new Error("Missing notification ID");
+      const { error } = await supabase.functions.invoke("notify-contact-message", { body: { messageId } });
+      if (error) throw error;
+    } catch {
+      toast({ title: "Poruka je sačuvana", description: "Email obavijest nije poslana. Administrator može vidjeti poruku u panelu." });
+    }
   };
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     setFormData(prev => ({
@@ -102,7 +118,7 @@ export default function ONama() {
                 <p>
                   Bosansko Grahovo je mjesto gdje se vrijeme čini usporenijim, gdje se
                   još uvijek cijene tradicionalne vrijednosti i gdje priroda vlada
-                  u svojoj punoj ljepoti. Od majestetičnih planina Dinare i Šatora,
+                  u svojoj punoj ljepoti. Od veličanstvenih planina Dinare i Šatora,
                   preko zelenih dolina, do autentičnih sela - svaki kutak ovog kraja
                   priča svoju priču.
                 </p>
@@ -132,7 +148,7 @@ export default function ONama() {
       </section>
 
       {/* Contact Form Section */}
-      <section className="section-padding bg-cream">
+      <section id="kontakt" className="section-padding scroll-mt-16 md:scroll-mt-20 bg-cream">
         <div className="container mx-auto px-4">
           <motion.div initial={{
           opacity: 0,
@@ -172,7 +188,7 @@ export default function ONama() {
             }} animate={{
               opacity: 1,
               scale: 1
-            }} className="text-center py-8">
+            }} role="status" className="text-center py-8">
                   <CheckCircle className="h-16 w-16 text-primary mx-auto mb-4" />
                   <h3 className="font-serif text-2xl font-semibold text-foreground mb-2">
                     Hvala vam!
@@ -184,20 +200,20 @@ export default function ONama() {
                   <div className="grid md:grid-cols-2 gap-6">
                     <div className="space-y-2">
                       <Label htmlFor="name">Ime i prezime</Label>
-                      <Input id="name" name="name" placeholder="Vaše ime" value={formData.name} onChange={handleChange} required className="bg-background" />
+                      <Input id="name" disabled={sending} maxLength={120} name="name" placeholder="Vaše ime" value={formData.name} onChange={handleChange} required className="bg-background" />
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="email">Email</Label>
-                      <Input id="email" name="email" type="email" placeholder="vas@email.com" value={formData.email} onChange={handleChange} required className="bg-background" />
+                      <Input id="email" disabled={sending} maxLength={255} name="email" type="email" placeholder="vas@email.com" value={formData.email} onChange={handleChange} required className="bg-background" />
                     </div>
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="subject">Naslov</Label>
-                    <Input id="subject" name="subject" placeholder="O čemu se radi?" value={formData.subject} onChange={handleChange} required className="bg-background" />
+                    <Input id="subject" disabled={sending} maxLength={200} name="subject" placeholder="O čemu se radi?" value={formData.subject} onChange={handleChange} required className="bg-background" />
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="message">Poruka</Label>
-                    <Textarea id="message" name="message" placeholder="Vaša poruka..." rows={5} value={formData.message} onChange={handleChange} required className="bg-background resize-none" />
+                    <Textarea id="message" disabled={sending} maxLength={5000} name="message" placeholder="Vaša poruka..." rows={5} value={formData.message} onChange={handleChange} required className="bg-background resize-none" />
                   </div>
                   <Button type="submit" disabled={sending} className="w-full bg-primary text-primary-foreground hover:bg-primary/90 gap-2">
                     {sending ? "Slanje..." : <><Send className="h-4 w-4" /> Pošalji</>}

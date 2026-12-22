@@ -1,4 +1,6 @@
+import { EventManager } from "@/components/admin/EventManager";
 import { useCallback, useEffect, useState, useRef } from "react";
+import { useSEO } from "@/lib/seo";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Layout } from "@/components/layout/Layout";
@@ -46,6 +48,11 @@ function errorMessage(error: unknown, fallback: string) {
 }
 
 export default function AdminDashboard() {
+  useSEO({
+    title: "Administracija — Ognjište Bosansko Grahovo",
+    description: "Upravljanje sadržajem i porukama društva Ognjište Bosansko Grahovo.",
+    path: "/admin",
+  });
   const { user, loading: authLoading } = useAuth();
   const { isAdmin, loading: adminLoading } = useAdmin();
   const navigate = useNavigate();
@@ -76,7 +83,7 @@ export default function AdminDashboard() {
 
   useEffect(() => {
     if (!authLoading && !user) {
-      navigate("/login");
+      navigate("/login", { replace: true });
     }
   }, [user, authLoading, navigate]);
 
@@ -87,7 +94,7 @@ export default function AdminDashboard() {
         description: "Nemate administratorska prava.",
         variant: "destructive",
       });
-      navigate("/");
+      navigate("/", { replace: true });
     }
   }, [isAdmin, adminLoading, user, navigate, toast]);
 
@@ -492,9 +499,13 @@ export default function AdminDashboard() {
             transition={{ duration: 0.5, delay: 0.1 }}
             className="text-muted-foreground"
           >
-            Upravljanje aktivnostima, porukama i slikama sela
+            Upravljanje događajima, prijavama, aktivnostima, porukama i slikama sela
           </motion.p>
         </div>
+      </section>
+
+      <section className="py-8 md:py-12">
+        <div className="container mx-auto px-4"><EventManager /></div>
       </section>
 
       {/* Analytics Section */}

@@ -2,3 +2,10 @@ project_id = "kuqrvnhltfvloaqrqdbj"
 
 [functions.notify-contact-message]
 verify_jwt = false
+
+[functions.notify-event-decision]
+verify_jwt = true
+
+# Uses one-time, server-generated scheduler tickets instead of browser sessions.
+[functions.send-event-reminders]
+verify_jwt = false

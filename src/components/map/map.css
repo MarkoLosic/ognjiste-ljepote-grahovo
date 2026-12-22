@@ -1,0 +1,51 @@
+.place-pin {
+  display: grid;
+  place-items: center;
+}
+.place-pin:where(:not(.pin-group))::before {
+  content: "";
+  width: 14px;
+  height: 14px;
+  background: #225741;
+  border: 2px solid white;
+  border-radius: 50%;
+  box-shadow: 0 2px 4px #172e2966;
+}
+.pin-Grad::before {
+  width: 20px;
+  height: 20px;
+  background: #243347;
+  border-radius: 5px;
+}
+.pin-Planina::before {
+  width: 18px;
+  height: 18px;
+  border-radius: 3px;
+  transform: rotate(45deg);
+  background: #97411b;
+}
+.pin-Jezero::before {
+  width: 18px;
+  height: 18px;
+  background: #126395;
+}
+.pin-group {
+  background: #243347;
+  color: white;
+  border-radius: 50%;
+  border: 2px solid white;
+  font: 700 13px var(--font-sans);
+  box-shadow: 0 2px 4px #172e2966;
+}
+.place-pin:hover, .place-pin:focus-visible, .place-pin.is-selected {
+  border-radius: 50%;
+  outline: 3px solid #172e29;
+  outline-offset: 2px;
+}
+.place-label.leaflet-tooltip {
+  color: #142b25;
+  font: 600 13px var(--font-sans);
+  border: 0;
+  padding: 5px 9px;
+  box-shadow: 0 2px 8px #172e2933;
+}

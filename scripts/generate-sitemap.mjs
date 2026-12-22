@@ -1,10 +1,10 @@
 import { writeFile, readFile } from "node:fs/promises";
 import { loadEnv } from "vite";
 
-const siteUrl = (process.env.VITE_SITE_URL || "https://www.ognjistebosanskograhovo.com").trim().replace(/\/$/, "");
+const env = { ...loadEnv("production", process.cwd(), "VITE_"), ...process.env };
+const siteUrl = (env.VITE_SITE_URL || "https://www.ognjistebosanskograhovo.com").trim().replace(/\/$/, "");
 const sitemapPath = new URL("../public/sitemap.xml", import.meta.url);
 const robotsPath = new URL("../public/robots.txt", import.meta.url);
-const env = { ...loadEnv("production", process.cwd(), "VITE_"), ...process.env };
 
 const routes = [
   ["/", "weekly", "1.0"],

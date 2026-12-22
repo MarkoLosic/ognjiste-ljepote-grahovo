@@ -6,9 +6,15 @@ import { Layout } from "@/components/layout/Layout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useSEO } from "@/lib/seo";
 import { useAuth } from "@/contexts/AuthContext";
 
 export default function Login() {
+  useSEO({
+    title: "Admin prijava — Ognjište Bosansko Grahovo",
+    description: "Prijava za administratore društva Ognjište Bosansko Grahovo.",
+    path: "/login",
+  });
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -69,6 +75,7 @@ export default function Login() {
                     <Input
                       id="email"
                       type="email"
+                      autoComplete="username"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="admin@example.com"
@@ -85,6 +92,7 @@ export default function Login() {
                     <Input
                       id="password"
                       type="password"
+                      autoComplete="current-password"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="••••••••"

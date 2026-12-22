@@ -5,8 +5,11 @@ import logo from "@/assets/logo-small.png";
 const quickLinks = [
   { href: "/", label: "Početna" },
   { href: "/grad-i-sela", label: "Grad i sela" },
+  { href: "/grad-i-sela#mapa", label: "Mapa kraja" },
+  { href: "/#vrijeme", label: "Vremenska prognoza" },
   { href: "/planine", label: "Planine" },
   { href: "/galerija", label: "Galerija" },
+  { href: "/aktivnosti", label: "Aktivnosti" },
   { href: "/o-nama", label: "O nama" },
 ];
 
@@ -66,7 +69,7 @@ export function Footer() {
               </div>
               <div className="flex items-center gap-2">
                 <Mail className="h-4 w-4 flex-shrink-0" />
-                <a href="mailto:ognjistebosanskograhovo@gmail.com" className="hover:text-primary-foreground transition-colors">
+                <a href="mailto:ognjistebosanskograhovo@gmail.com" className="[overflow-wrap:anywhere] hover:text-primary-foreground transition-colors">
                   ognjistebosanskograhovo@gmail.com
                 </a>
               </div>

@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { SiteSearch } from "./SiteSearch";
+import { useCallback, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Menu, X, User, LogOut, Settings } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -18,7 +19,9 @@ const navLinks = [
 
 export function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
+  const closeMenu = useCallback(() => setIsOpen(false), []);
   const location = useLocation();
+  const activePath = location.pathname.replace(/\/+$/, "") || "/";
   const { user, signOut } = useAuth();
   const { isAdmin } = useAdmin();
 
@@ -38,14 +41,14 @@ export function Navbar() {
           </Link>
 
           {/* Desktop Navigation */}
-          <div className="hidden md:flex items-center gap-1">
+          <div className="ml-auto hidden md:flex items-center lg:gap-1">
             {navLinks.map((link) => (
               <Link
                 key={link.href}
                 to={link.href}
                 className={cn(
-                  "px-4 py-2 rounded-md text-sm font-medium transition-colors",
-                  location.pathname === link.href
+                  "px-2 lg:px-4 py-2 rounded-md text-sm font-medium transition-colors",
+                  activePath === link.href
                     ? "text-primary bg-primary/10"
                     : "text-muted-foreground hover:text-foreground hover:bg-muted"
                 )}
@@ -61,7 +64,7 @@ export function Navbar() {
                 aria-label="Admin Dashboard"
                 className={cn(
                   "ml-2 p-2 rounded-md transition-colors",
-                  location.pathname === "/admin"
+                  activePath === "/admin"
                     ? "text-primary bg-primary/10"
                     : "text-muted-foreground hover:text-foreground hover:bg-muted"
                 )}
@@ -93,14 +96,18 @@ export function Navbar() {
             )}
           </div>
 
-          {/* Mobile Menu Button */}
-          <button
-            onClick={() => setIsOpen(!isOpen)}
-            className="md:hidden p-2 rounded-md text-foreground hover:bg-muted transition-colors"
-            aria-label="Toggle menu"
-          >
-            {isOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
-          </button>
+          <div className="ml-auto md:ml-1 flex items-center">
+            <SiteSearch closeMenu={closeMenu} />
+            {/* Mobile Menu Button */}
+            <button
+              onClick={() => setIsOpen(!isOpen)}
+              className="md:hidden p-2 rounded-md text-foreground hover:bg-muted transition-colors"
+              aria-expanded={isOpen}
+              aria-label={isOpen ? "Zatvori meni" : "Otvori meni"}
+            >
+              {isOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+            </button>
+          </div>
         </div>
       </div>
 
@@ -113,7 +120,7 @@ export function Navbar() {
             exit={{ opacity: 0, height: 0 }}
             className="md:hidden bg-background border-b border-border"
           >
-            <div className="container mx-auto px-4 py-4 space-y-1">
+            <div className="container mx-auto px-4 py-4 space-y-1 max-h-[calc(100dvh-4rem)] overflow-y-auto">
               {navLinks.map((link) => (
                 <Link
                   key={link.href}
@@ -121,7 +128,7 @@ export function Navbar() {
                   onClick={() => setIsOpen(false)}
                   className={cn(
                     "block px-4 py-3 rounded-md text-base font-medium transition-colors",
-                    location.pathname === link.href
+                    activePath === link.href
                       ? "text-primary bg-primary/10"
                       : "text-muted-foreground hover:text-foreground hover:bg-muted"
                   )}
@@ -137,7 +144,7 @@ export function Navbar() {
                   onClick={() => setIsOpen(false)}
                   className={cn(
                     "flex items-center gap-2 px-4 py-3 rounded-md text-base font-medium transition-colors",
-                    location.pathname === "/admin"
+                    activePath === "/admin"
                       ? "text-primary bg-primary/10"
                       : "text-muted-foreground hover:text-foreground hover:bg-muted"
                   )}

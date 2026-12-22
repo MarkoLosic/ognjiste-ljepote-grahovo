@@ -1,3 +1,4 @@
+import { Weather } from "@/components/Weather";
 import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
 import { ArrowRight, Mountain, Trees, Camera } from "lucide-react";
@@ -6,8 +7,10 @@ import { HeroButton } from "@/components/ui/HeroButton";
 import { FAQ_SCHEMA, LOCAL_FAQ, ORGANIZATION_SCHEMA, WEBSITE_SCHEMA, useSEO } from "@/lib/seo";
 import heroImage from "@/assets/hero-mountains.jpg";
 import { BundledImage } from "@/components/ui/BundledImage";
+import { LatestActivities } from "@/components/LatestActivities";
+import type { ActivitySnapshot } from "@/hooks/useActivities";
 
-export default function Home() {
+export default function Home({ initialData }: { initialData?: ActivitySnapshot }) {
   useSEO({
     title: "Ognjište Bosansko Grahovo — priroda i baština",
     description:
@@ -20,7 +23,7 @@ export default function Home() {
   return (
     <Layout>
       {/* Hero Section */}
-      <section className="relative h-screen min-h-[600px] flex items-center justify-center overflow-hidden">
+      <section className="relative min-h-[calc(100svh-4rem)] md:min-h-[calc(100svh-5rem)] py-24 flex items-center justify-center overflow-hidden">
         {/* Background Image */}
         <div className="absolute inset-0">
           <BundledImage
@@ -65,12 +68,10 @@ export default function Home() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.8, delay: 0.6 }}
           >
-            <Link to="/galerija">
-              <HeroButton>
-                Istraži ljepote
-                <ArrowRight className="inline-block ml-2 h-5 w-5" />
-              </HeroButton>
-            </Link>
+            <HeroButton to="/galerija">
+              Istraži ljepote
+              <ArrowRight className="inline-block ml-2 h-5 w-5" />
+            </HeroButton>
           </motion.div>
         </div>
 
@@ -90,6 +91,8 @@ export default function Home() {
           </div>
         </motion.div>
       </section>
+
+      <Weather />
 
       {/* Features Section */}
       <section className="section-padding bg-cream">
@@ -114,7 +117,7 @@ export default function Home() {
               {
                 icon: Mountain,
                 title: "Planine",
-                description: "Dinara i Šator nude nezaboravne planinarenje i poglede koji oduzimaju dah.",
+                description: "Dinara i Šator nude nezaboravno planinarenje i poglede koji oduzimaju dah.",
                 link: "/planine"
               },
               {
@@ -157,9 +160,11 @@ export default function Home() {
         </div>
       </section>
 
+      <LatestActivities initialData={initialData} />
+
       <section className="section-padding bg-cream" aria-labelledby="local-faq-title">
         <div className="container mx-auto max-w-4xl px-4">
-          <h2 id="local-faq-title" className="mb-8 text-center font-serif text-3xl font-semibold text-foreground md:text-4xl">
+          <h2 id="local-faq-title" className="scroll-mt-24 mb-8 text-center font-serif text-3xl font-semibold text-foreground md:text-4xl">
             Česta pitanja o Bosanskom Grahovu
           </h2>
           <div className="space-y-4">
@@ -188,11 +193,9 @@ export default function Home() {
             <p className="text-primary-foreground/80 mb-8 max-w-xl mx-auto">
               Kontaktirajte nas i saznajte više o našem kraju i mogućnostima za posjet.
             </p>
-            <Link to="/o-nama">
-              <HeroButton variant="outline">
-                Kontaktirajte nas
-              </HeroButton>
-            </Link>
+            <HeroButton to="/o-nama#kontakt" variant="outline">
+              Kontaktirajte nas
+            </HeroButton>
           </motion.div>
         </div>
       </section>

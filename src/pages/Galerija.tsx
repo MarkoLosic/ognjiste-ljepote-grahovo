@@ -1,4 +1,5 @@
-import { useState, useEffect, useRef, useMemo, useCallback } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
+import * as Dialog from "@radix-ui/react-dialog";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Plus, ZoomIn, Trash2, Upload, ImagePlus, ChevronLeft, ChevronRight, Pencil } from "lucide-react";
 import { Layout } from "@/components/layout/Layout";
@@ -6,24 +7,21 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { useAuth } from "@/contexts/AuthContext";
+import { categories, photoCategory, type Category } from "@/lib/galleryCategories";
 import { useAdmin } from "@/hooks/useAdmin";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { Progress } from "@/components/ui/progress";
-import { SmartImage } from "@/components/ui/SmartImage";
 import { BundledImage } from "@/components/ui/BundledImage";
 import { preferredFullImageUrl } from "@/lib/bundledImages";
 import { prepareImageUpload } from "@/lib/prepareImageUpload";
 import { useSEO } from "@/lib/seo";
-import heroImage from "@/assets/hero-mountains.jpg";
-import dinaraImage from "@/assets/dinara-mountain.jpg";
-import satorImage from "@/assets/sator-mountain.jpg";
-import village1 from "@/assets/village-1.jpg";
-import village2 from "@/assets/village-2.jpg";
-import townCenter from "@/assets/town-center.jpg";
+import { staticImages } from "@/data/gallery";
+import { useLocation, useNavigate } from "react-router-dom";
+import { ShareButton } from "@/components/ShareButton";
 
 interface GalleryImage {
+  category?: string | null;
   id: string;
   title: string | null;
   description: string | null;
@@ -34,15 +32,34 @@ interface GalleryImage {
   alt_text: string | null;
 }
 
-// Static images as fallback
-const staticImages = [
-  { src: heroImage, alt: "Pogled na planine Bosanskog Grahova", category: "Priroda" },
-  { src: dinaraImage, alt: "Planina Dinara", category: "Planine" },
-  { src: satorImage, alt: "Planina Šator", category: "Planine" },
-  { src: village1, alt: "Tradicionalno selo grahovskog kraja", category: "Sela" },
-  { src: village2, alt: "Ruralni pejzaž Grahova", category: "Sela" },
-  { src: townCenter, alt: "Centar Bosanskog Grahova", category: "Grad" },
-];
+interface Photo {
+  id: string;
+  src: string;
+  title: string;
+  alt: string;
+  category: Category;
+  upload?: GalleryImage;
+}
+
+const fields = "id, title, description, image_url, created_at, seo_title, seo_description, alt_text";
+const filters = ["Sve", ...categories] as const;
+
+function CategoryField({ value, onChange, disabled }: {
+  value: string;
+  onChange: (value: string) => void;
+  disabled: boolean;
+}) {
+  return (
+    <label className="block text-sm font-medium">
+      Kategorija
+      <select className="mt-2 block h-11 w-full rounded-md border bg-background px-3 text-base"
+        value={value} disabled={disabled} onChange={event => onChange(event.target.value)}>
+        <option value="">Automatski prema nazivu i opisu</option>
+        {categories.map(category => <option key={category}>{category}</option>)}
+      </select>
+    </label>
+  );
+}
 
 const MAX_TOTAL_SIZE = 100 * 1024 * 1024; // 100MB
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB per file
@@ -84,7 +101,6 @@ export default function Galerija() {
       "Galerija fotografija prirode, planina, sela i znamenitosti opštine Bosansko Grahovo iz objektiva članova i posjetilaca.",
     path: "/galerija",
   });
-  const [selectedImageSrc, setSelectedImageSrc] = useState<string | null>(null);
   const [showUploadModal, setShowUploadModal] = useState(false);
   const [dbImages, setDbImages] = useState<GalleryImage[]>([]);
   const [uploading, setUploading] = useState(false);
@@ -100,7 +116,12 @@ export default function Galerija() {
   const [editTitle, setEditTitle] = useState("");
   const [savingSeo, setSavingSeo] = useState(false);
   
-  const { user } = useAuth();
+  const [filter, setFilter] = useState<typeof filters[number]>("Sve");
+  const [categoryEnabled, setCategoryEnabled] = useState(false);
+  const [uploadCategory, setUploadCategory] = useState("");
+  const [editCategory, setEditCategory] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const { isAdmin } = useAdmin();
   const { toast } = useToast();
 
@@ -110,16 +131,25 @@ export default function Galerija() {
   }, []);
 
   async function fetchImages() {
-    const { data, error } = await supabase
-      .from("gallery_images")
-      .select("id, title, description, image_url, created_at, seo_title, seo_description, alt_text")
+    setLoading(true);
+    setLoadFailed(false);
+    const legacy = document.querySelector('meta[name="gallery-categories"][content="automatic"]');
+    const response = legacy ? null : await supabase.from("gallery_images")
+      .select(`${fields}, category`)
       .order("created_at", { ascending: false });
 
+    // Development builds and offline prerenders may not know the schema yet.
+    const missingColumn = !response || (response.error?.code === "42703" && response.error.message.includes("category"));
+    const { data, error } = missingColumn
+      ? await supabase.from("gallery_images").select(fields).order("created_at", { ascending: false })
+      : response;
+    setLoading(false);
     if (error) {
-      console.error("Error fetching images:", error);
-    } else {
-      setDbImages(data || []);
+      setLoadFailed(true);
+      return;
     }
+    setCategoryEnabled(!missingColumn);
+    setDbImages(data ?? []);
   }
 
   async function handleUpload() {
@@ -187,6 +217,7 @@ export default function Galerija() {
           const insertPayload = {
             title: file.name.split(".")[0] || null,
             image_url: publicUrl,
+            ...(categoryEnabled && { category: uploadCategory || null }),
           };
           
           console.log(`Inserting to gallery_images:`, insertPayload);
@@ -228,6 +259,7 @@ export default function Galerija() {
       // Immediately add uploaded images to state for instant display
       if (uploadedImages.length > 0) {
         setDbImages(prev => [...uploadedImages, ...prev]);
+        setFilter("Sve");
       }
 
       if (successCount > 0) {
@@ -299,6 +331,7 @@ export default function Galerija() {
 
   function openSeoEditor(image: GalleryImage) {
     setEditingImage(image);
+    setEditCategory(image.category ?? "");
     setEditTitle(image.title || "");
     setEditSeoTitle(image.seo_title || "");
     setEditSeoDescription(image.seo_description || "");
@@ -317,33 +350,21 @@ export default function Galerija() {
     if (!editingImage) return;
     setSavingSeo(true);
     try {
+      const changes = {
+        title: editTitle.trim() || null,
+        seo_title: editSeoTitle.trim() || null,
+        seo_description: editSeoDescription.trim() || null,
+        alt_text: editAltText.trim() || null,
+        ...(categoryEnabled && { category: editCategory || null }),
+      };
       const { error } = await supabase
         .from("gallery_images")
-        .update({
-          title: editTitle.trim() || null,
-          seo_title: editSeoTitle.trim() || null,
-          seo_description: editSeoDescription.trim() || null,
-          alt_text: editAltText.trim() || null,
-        })
+        .update(changes)
         .eq("id", editingImage.id);
 
       if (error) throw error;
-
-      setDbImages((prev) =>
-        prev.map((img) =>
-          img.id === editingImage.id
-            ? {
-                ...img,
-                title: editTitle.trim() || null,
-                seo_title: editSeoTitle.trim() || null,
-                seo_description: editSeoDescription.trim() || null,
-                alt_text: editAltText.trim() || null,
-              }
-            : img,
-        ),
-      );
-
-      toast({ title: "Sačuvano", description: "SEO podaci su ažurirani." });
+      setDbImages(prev => prev.map(img => img.id === editingImage.id ? { ...img, ...changes } : img));
+      toast({ title: "Sačuvano", description: "Podaci o fotografiji su ažurirani." });
       closeSeoEditor();
     } catch (error: unknown) {
       console.error("Error updating SEO:", error);
@@ -417,37 +438,55 @@ export default function Galerija() {
     setSelectedFiles(prev => prev.filter((_, i) => i !== index));
   };
 
-  // Combine all images for navigation
-  const allImages = useMemo(() => [
-    ...dbImages.map(img => ({ src: img.image_url, title: img.title })),
-    ...staticImages.map(img => ({ src: img.src, title: img.category }))
+  const photos = useMemo<Photo[]>(() => [
+    ...dbImages.map(upload => ({
+      id: upload.id,
+      src: upload.image_url,
+      title: upload.seo_title || upload.title || upload.alt_text || "Fotografija",
+      alt: upload.alt_text || upload.title || upload.seo_title || "Fotografija",
+      category: photoCategory(upload),
+      upload,
+    })),
+    ...staticImages.map(photo => ({ ...photo, title: photo.alt })),
   ], [dbImages]);
 
-  const foundImageIndex = selectedImageSrc === null
-    ? -1
-    : allImages.findIndex((image) => image.src === selectedImageSrc);
-  const selectedImageIndex = foundImageIndex >= 0 ? foundImageIndex : null;
-  const selectedImage = selectedImageSrc;
+  const { hash } = useLocation();
+  const navigate = useNavigate();
+  const linkedId = hash.startsWith("#foto-") ? hash.slice(6) : "";
+  const linkedPhoto = photos.find(photo => photo.id === linkedId);
+  useEffect(() => {
+    if (linkedPhoto && filter !== "Sve" && linkedPhoto.category !== filter) setFilter("Sve");
+  }, [filter, linkedPhoto]);
 
-  const navigateImage = useCallback((direction: 'prev' | 'next') => {
+  function showPhoto(id: string) {
+    navigate("/galerija#foto-" + id, { replace: true });
+  }
+
+  function closePhoto() {
+    navigate("/galerija", { replace: true });
+  }
+
+  // Navigation, thumbnails and preloading must follow the same order as the grid.
+  const allImages = useMemo(() => filter === "Sve" ? photos : photos.filter(photo => photo.category === filter),
+    [filter, photos]);
+
+  const foundImageIndex = allImages.findIndex(image => image.id === linkedId);
+  const selectedImageIndex = foundImageIndex >= 0 ? foundImageIndex : null;
+  const selectedImage = selectedImageIndex === null ? null : allImages[selectedImageIndex].src;
+
+  function navigateImage(direction: "prev" | "next") {
     if (selectedImageIndex === null || allImages.length === 0) return;
     const nextIndex = direction === 'prev'
       ? (selectedImageIndex - 1 + allImages.length) % allImages.length
       : (selectedImageIndex + 1) % allImages.length;
-    setSelectedImageSrc(allImages[nextIndex].src);
-  }, [selectedImageIndex, allImages]);
+    showPhoto(allImages[nextIndex].id);
+  }
 
-  const handleKeyDown = useCallback((e: KeyboardEvent) => {
-    if (selectedImageIndex === null) return;
-    if (e.key === 'ArrowLeft') navigateImage('prev');
-    if (e.key === 'ArrowRight') navigateImage('next');
-    if (e.key === 'Escape') setSelectedImageSrc(null);
-  }, [selectedImageIndex, navigateImage]);
-
+  const galleryTrigger = useRef<HTMLButtonElement>(null);
+  const selectedThumbnail = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [handleKeyDown]);
+    selectedThumbnail.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [selectedImageIndex]);
 
   // Preload neighbouring images for snappy lightbox navigation
   useEffect(() => {
@@ -471,7 +510,7 @@ export default function Galerija() {
   return (
     <Layout>
       {/* Header */}
-      <section className="section-padding bg-cream">
+      <section className="bg-cream pt-12 md:pt-16">
         <div className="container mx-auto px-4">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -488,7 +527,11 @@ export default function Galerija() {
             
             {isAdmin && (
               <Button
-                onClick={() => setShowUploadModal(true)}
+                disabled={loading || loadFailed}
+                onClick={() => {
+                  setUploadCategory(filter === "Sve" ? "" : filter);
+                  setShowUploadModal(true);
+                }}
                 className="bg-primary text-primary-foreground hover:bg-primary/90 gap-2"
               >
                 <Plus className="h-5 w-5" />
@@ -496,123 +539,109 @@ export default function Galerija() {
               </Button>
             )}
           </motion.div>
+          <div role="group" aria-label="Kategorije fotografija" className="grid grid-cols-3 justify-items-center gap-x-1 sm:flex sm:flex-wrap sm:justify-center sm:gap-x-8">
+            {filters.map(category => {
+              const count = category === "Sve" ? photos.length : photos.filter(photo => photo.category === category).length;
+              if (!count && category !== filter) return null;
+              return (
+                <button
+                  key={category}
+                  type="button"
+                  aria-pressed={filter === category}
+                  onClick={() => setFilter(category)}
+                  className="flex items-center gap-1.5 border-b-2 border-transparent py-3 text-sm font-medium text-slate-600 hover:text-forest aria-pressed:border-forest aria-pressed:text-forest sm:text-base"
+                >
+                  {category}
+                  <span className="text-xs tabular-nums" aria-hidden="true">{count}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
       </section>
 
-      {/* Database Images */}
-      {dbImages.length > 0 && (
-        <section className="section-padding">
-          <div className="container mx-auto px-4">
-            <h2 className="font-serif text-2xl font-semibold text-foreground mb-6">
-              Slike iz galerije
-            </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              {dbImages.map((image, index) => (
-                <motion.div
-                  key={image.id}
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.4, delay: index * 0.05 }}
-                  className="relative group cursor-pointer overflow-hidden rounded-lg"
-                  onClick={() => setSelectedImageSrc(image.image_url)}
-                >
-                  <SmartImage
-                    src={image.image_url}
-                    alt={image.alt_text || image.title || "Galerija slika"}
-                    className="w-full h-64 object-cover transition-transform duration-500 group-hover:scale-110"
-                  />
-                  <div className="absolute inset-0 bg-foreground/0 group-hover:bg-foreground/40 transition-colors duration-300 flex items-center justify-center pointer-events-none">
-                    <ZoomIn className="text-primary-foreground opacity-0 group-hover:opacity-100 transition-opacity duration-300 h-10 w-10" />
-                  </div>
-                  {(image.seo_title || image.title) && (
-                    <div className="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-foreground/80 to-transparent pointer-events-none">
-                      <span className="text-primary-foreground text-sm font-medium">
-                        {image.seo_title || image.title}
-                      </span>
-                    </div>
-                  )}
-                  {isAdmin && (
-                    <div className="absolute top-2 right-2 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity z-10">
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          openSeoEditor(image);
-                        }}
-                        className="p-2 bg-primary text-primary-foreground rounded-full hover:bg-primary/90"
-                        aria-label="Uredi SEO"
-                      >
-                        <Pencil className="h-4 w-4" />
-                      </button>
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleDelete(image);
-                        }}
-                        className="p-2 bg-destructive text-destructive-foreground rounded-full hover:bg-destructive/90"
-                        aria-label="Obriši sliku"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    </div>
-                  )}
-                </motion.div>
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* Static Gallery Grid */}
-      <section className="section-padding bg-muted/30">
-        <div className="container mx-auto px-4">
-          <h2 className="font-serif text-2xl font-semibold text-foreground mb-6">
-            Istaknute fotografije
-          </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {staticImages.map((image, index) => (
-              <motion.div
-                key={index}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.6, delay: index * 0.05 }}
-                className="relative group cursor-pointer overflow-hidden rounded-lg"
-                onClick={() => setSelectedImageSrc(image.src)}
+      <section className="container mx-auto px-4 pt-8 pb-16 md:pb-24" aria-label="Fotografije">
+        {linkedId && !loading && !loadFailed && !linkedPhoto && <p role="status" className="mb-6 text-center">Fotografija iz linka nije pronađena.</p>}
+        {loading && <p role="status" className="mb-6 text-center">Učitavanje fotografija…</p>}
+        {loadFailed && (
+          <p role="alert" className="mb-6 text-center">
+            Dostupne su samo istaknute fotografije.{" "}
+            <button className="underline text-forest" onClick={() => void fetchImages()}>Pokušaj ponovo</button>
+          </p>
+        )}
+        {!allImages.length && (
+          <p role="status" className="text-center">
+            U ovoj kategoriji više nema fotografija.{" "}
+            <button className="underline text-forest" onClick={() => setFilter("Sve")}>Prikaži sve</button>
+          </p>
+        )}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          {allImages.map(({ id, src, title, alt, upload }, index) => (
+            <div key={upload?.id ?? src} className="group relative overflow-hidden rounded-lg bg-muted/20">
+              <button
+                type="button"
+                aria-label={title}
+                className="block w-full aspect-[4/3] text-left focus-visible:outline-offset-[-4px]"
+                onClick={(event) => {
+                  galleryTrigger.current = event.currentTarget;
+                  showPhoto(id);
+                }}
               >
                 <BundledImage
-                  src={image.src}
-                  alt={image.alt}
+                  src={src}
+                  alt={alt}
                   sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
-                  loading="lazy"
-                  className="w-full h-64 object-cover transition-transform duration-500 group-hover:scale-110"
+                  eager={index < 3}
+                  className="w-full h-full object-cover transition-transform duration-500 motion-safe:group-hover:scale-105"
                 />
-                <div className="absolute inset-0 bg-foreground/0 group-hover:bg-foreground/40 transition-colors duration-300 flex items-center justify-center pointer-events-none">
-                  <ZoomIn className="text-primary-foreground opacity-0 group-hover:opacity-100 transition-opacity duration-300 h-10 w-10" />
+                <ZoomIn className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-white opacity-0 group-hover:opacity-100 transition-opacity h-9 w-9 drop-shadow-md" />
+                <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent px-5 pb-4 pt-12 text-white text-sm font-medium">
+                  <span className="line-clamp-2 break-words">{title}</span>
+                </span>
+              </button>
+              {isAdmin && upload && (
+                <div className="absolute top-2 right-2 flex gap-2">
+                  <button onClick={() => openSeoEditor(upload)} className="p-3 bg-primary text-primary-foreground rounded-full hover:bg-primary/90" aria-label="Uredi fotografiju">
+                    <Pencil className="h-4 w-4" />
+                  </button>
+                  <button onClick={() => handleDelete(upload)} className="p-3 bg-destructive text-destructive-foreground rounded-full hover:bg-destructive/90" aria-label="Obriši sliku">
+                    <Trash2 className="h-4 w-4" />
+                  </button>
                 </div>
-                <div className="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-foreground/80 to-transparent pointer-events-none">
-                  <span className="text-primary-foreground text-sm font-medium">
-                    {image.category}
-                  </span>
-                </div>
-              </motion.div>
-            ))}
-          </div>
+              )}
+            </div>
+          ))}
         </div>
       </section>
 
       {/* Lightbox */}
-      <AnimatePresence>
-        {selectedImage && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 bg-foreground/90 flex items-center justify-center p-4"
-            onClick={() => setSelectedImageSrc(null)}
+      <Dialog.Root open={!!selectedImage} onOpenChange={(open) => !open && closePhoto()}>
+        <Dialog.Portal>
+          <Dialog.Overlay className="fixed inset-0 z-50 bg-foreground/95" />
+          <Dialog.Content
+            aria-describedby={undefined}
+            onCloseAutoFocus={(event) => {
+              event.preventDefault();
+              galleryTrigger.current?.focus({ preventScroll: true });
+            }}
+            className="fixed inset-0 z-50 flex items-center justify-center p-4"
+            onClick={event => { if (event.target === event.currentTarget) closePhoto(); }}
+            onKeyDown={(event) => {
+              // A nested share dialog renders in a separate portal.
+              if (!event.currentTarget.contains(event.target as Node)) return;
+              if (event.key === "ArrowLeft") navigateImage("prev");
+              if (event.key === "ArrowRight") navigateImage("next");
+            }}
           >
+            <Dialog.Title className="sr-only">Pregled fotografija</Dialog.Title>
+            {selectedImageIndex !== null && (
+              <div className="absolute left-4 top-4 z-10 text-white">
+                <ShareButton title={allImages[selectedImageIndex].title} path={"/galerija#foto-" + allImages[selectedImageIndex].id} compact />
+              </div>
+            )}
             {/* Close button */}
             <button
-              onClick={() => setSelectedImageSrc(null)}
+              onClick={() => closePhoto()}
               className="absolute top-4 right-4 p-2 text-primary-foreground hover:bg-primary-foreground/20 rounded-full transition-colors z-10"
               aria-label="Zatvori"
             >
@@ -626,6 +655,7 @@ export default function Galerija() {
                 navigateImage('prev');
               }}
               className="absolute left-4 md:left-8 p-2 md:p-3 text-primary-foreground hover:bg-primary-foreground/20 rounded-full transition-colors z-10"
+              hidden={allImages.length < 2}
               aria-label="Prethodna slika"
             >
               <ChevronLeft className="h-8 w-8 md:h-10 md:w-10" />
@@ -638,6 +668,7 @@ export default function Galerija() {
                 navigateImage('next');
               }}
               className="absolute right-4 md:right-8 p-2 md:p-3 text-primary-foreground hover:bg-primary-foreground/20 rounded-full transition-colors z-10"
+              hidden={allImages.length < 2}
               aria-label="Sljedeća slika"
             >
               <ChevronRight className="h-8 w-8 md:h-10 md:w-10" />
@@ -651,7 +682,9 @@ export default function Galerija() {
               {allImages.map((img, index) => (
                 <button
                   key={index}
-                  onClick={() => setSelectedImageSrc(img.src)}
+                  ref={selectedImageIndex === index ? selectedThumbnail : null}
+                  aria-current={selectedImageIndex === index ? "true" : undefined}
+                  onClick={() => showPhoto(img.id)}
                   className={`flex-shrink-0 w-16 h-12 md:w-20 md:h-14 rounded-md overflow-hidden transition-all duration-200 ${
                     selectedImageIndex === index 
                       ? 'ring-2 ring-primary-foreground scale-105 opacity-100' 
@@ -674,34 +707,29 @@ export default function Galerija() {
             </div>
 
             <motion.div
-              className="max-w-full max-h-[85vh] cursor-grab active:cursor-grabbing"
+              className="max-w-full max-h-[85vh] touch-pan-y cursor-grab active:cursor-grabbing"
               onClick={(e) => e.stopPropagation()}
               drag="x"
               dragConstraints={{ left: 0, right: 0 }}
               dragElastic={0.2}
               onDragEnd={(e, { offset, velocity }) => {
-                const swipe = offset.x * velocity.x;
-                const swipeThreshold = 10000;
-
-                if (swipe < -swipeThreshold || offset.x < -100) {
-                  navigateImage('next');
-                } else if (swipe > swipeThreshold || offset.x > 100) {
-                  navigateImage('prev');
+                if (Math.abs(offset.x) > 100 || Math.abs(offset.x * velocity.x) > 10000) {
+                  navigateImage(offset.x < 0 ? "next" : "prev");
                 }
               }}
             >
               <BundledImage
                 src={selectedImage}
-                alt="Uvećana slika"
+                alt={allImages[selectedImageIndex]?.alt || "Uvećana slika"}
                 eager
                 decoding="sync"
                 className="max-w-full max-h-[85vh] object-contain rounded-lg pointer-events-none select-none"
                 draggable={false}
               />
             </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
 
       {/* Upload Modal */}
       <AnimatePresence>
@@ -755,6 +783,8 @@ export default function Galerija() {
                     disabled={uploading}
                   />
                 </div>
+
+                {categoryEnabled && <CategoryField value={uploadCategory} onChange={setUploadCategory} disabled={uploading} />}
 
                 {/* Selected files list */}
                 {selectedFiles.length > 0 && (
@@ -851,7 +881,7 @@ export default function Galerija() {
             >
               <div className="flex justify-between items-center mb-6">
                 <h3 className="font-serif text-2xl font-semibold text-foreground">
-                  Uredi SEO podatke
+                  Uredi fotografiju
                 </h3>
                 <button
                   onClick={() => !savingSeo && closeSeoEditor()}
@@ -871,6 +901,7 @@ export default function Galerija() {
               </div>
 
               <div className="space-y-4 mb-6">
+                {categoryEnabled && <CategoryField value={editCategory} onChange={setEditCategory} disabled={savingSeo} />}
                 <div>
                   <Label htmlFor="seo-title-name">Naslov slike</Label>
                   <Input
