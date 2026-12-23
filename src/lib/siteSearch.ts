@@ -1,3 +1,4 @@
+import { kinds } from "@/lib/club";
 import { detailedVillages } from "@/data/featuredVillages";
 import { otherVillages } from "@/data/villages";
 import { mountains } from "@/data/mountains";
@@ -20,6 +21,8 @@ const pages = [
   ["Ostala sela", "/ostala-sela", "naselja"],
   ["Planine", "/planine", "staze planinarenje"],
   ["Vremenska prognoza", "/#vrijeme", "vrijeme temperatura vjetar padavine"],
+  ["Turistički vodič", "/grad-i-sela#vodic", "omiljene lokacije izleti"],
+  ["Podrška društvu", "/o-nama#podrska", "donacije partneri sponzori"],
   ["Galerija", "/galerija", "slike fotografije"],
   ["Aktivnosti", "/aktivnosti", "izleti akcije događaji"],
   ["O nama", "/o-nama", "planinarsko ekološko društvo naša priča Ognjište"],
@@ -38,9 +41,12 @@ const local: SearchEntry[] = [
 
 export function searchSite(query: string, extra: SearchEntry[] = []) {
   const term = normalizeName(query);
-  if (!term) return local.slice(0, pages.length);
+  const shortcuts = extra.some(item => item.kind === kinds.trail)
+    ? [{ title: "Planinarske staze", href: "/planine#staze", text: "GPX tragovi uspon ruta", kind: "Stranica" }]
+    : [];
+  if (!term) return [...local.slice(0, pages.length), ...shortcuts];
   const words = term.split(/\s+/);
-  return [...local, ...extra].flatMap(item => {
+  return [...local, ...shortcuts, ...extra].flatMap(item => {
     const title = normalizeName(item.title);
     const text = title + " " + normalizeName(item.text ?? "");
     if (!words.every(word => text.includes(word))) return [];

@@ -7,6 +7,7 @@ export default function NotFound() {
     title: "Stranica nije pronađena — Ognjište Bosansko Grahovo",
     description: "Tražena stranica nije pronađena.",
     path: pathname,
+    noIndex: true,
   });
 
   return (

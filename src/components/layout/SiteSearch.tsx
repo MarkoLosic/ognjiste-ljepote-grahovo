@@ -1,3 +1,5 @@
+import { usePublishedTrails } from "@/hooks/useClub";
+import { kinds } from "@/lib/club";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -35,7 +37,11 @@ export function SiteSearch({ closeMenu }: { closeMenu: () => void }) {
   const options = { enabled: open, staleTime: 60_000, retry: false };
   const activities = useQuery({ ...options, queryKey: ["search", "activities"], queryFn: ({ signal }) => activityIndex(signal) });
   const photos = useQuery({ ...options, queryKey: ["search", "photos"], queryFn: ({ signal }) => photoIndex(signal) });
-  const results = open ? searchSite(query, [...(activities.data ?? []), ...(photos.data ?? [])]) : [];
+  const published = usePublishedTrails();
+  const trails = open ? published.map(item=>({
+    title:item.title, text:item.body, kind:kinds.trail, href:"/planine?staza="+item.id+"#staze",
+  })) : [];
+  const results = open ? searchSite(query, [...trails,...(activities.data ?? []), ...(photos.data ?? [])]) : [];
   const loading = activities.isLoading || photos.isLoading;
 
   useEffect(() => {

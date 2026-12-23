@@ -1,11 +1,16 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from "react";
 import { User, Session } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
+import { localPreview } from "@/lib/club";
+
+const previewKey = "ognjiste-preview-panel";
 
 interface AuthContextType {
   user: User | null;
   session: Session | null;
   loading: boolean;
+  previewActive: boolean;
+  openPreview: () => void;
   signIn: (email: string, password: string) => Promise<{ error: Error | null }>;
   signOut: () => Promise<void>;
 }
@@ -15,9 +20,28 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!localPreview);
+  // UI simulation only. No Supabase user or permissions are created.
+  const [previewActive, setPreviewActive] = useState(() => {
+    try {
+      return localPreview && sessionStorage.getItem(previewKey) === "active";
+    } catch {
+      return false;
+    }
+  });
+  function togglePreview(active: boolean) {
+    if (!localPreview) return;
+    setPreviewActive(active);
+    try {
+      if (active) sessionStorage.setItem(previewKey, "active");
+      else sessionStorage.removeItem(previewKey);
+    } catch {
+      // Keep the selection in memory if storage is unavailable.
+    }
+  }
 
   useEffect(() => {
+    if (localPreview) return;
     // Set up auth state listener BEFORE getting session
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (_event, session) => {
@@ -46,11 +70,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const signOut = async () => {
+    if (localPreview) return togglePreview(false);
     await supabase.auth.signOut();
   };
 
   return (
-    <AuthContext.Provider value={{ user, session, loading, signIn, signOut }}>
+    <AuthContext.Provider value={{ user, session, loading, signIn, signOut, previewActive, openPreview: () => togglePreview(true) }}>
       {children}
     </AuthContext.Provider>
   );

@@ -1,3 +1,5 @@
+import type { Entry } from "@/lib/club"
+
 export type Json =
   | string
   | number
@@ -7,6 +9,7 @@ export type Json =
   | Json[]
 
 export type EventFields = {
+  trail_id?: string | null
   title: string
   location: string
   description: string
@@ -26,6 +29,12 @@ export type Database = {
   }
   public: {
     Tables: {
+      club_content: { Row: Entry; Insert: Entry; Update: Partial<Entry>; Relationships: [] }
+      club_editors: { Row: {user_id: string}; Insert: {user_id: string}; Update: never; Relationships: [] }
+      club_history: {
+        Row: {id:number; changed_at:string; actor:string; action:string; resource:string; record_id:string; title:string|null}
+        Insert: never; Update: never; Relationships: []
+      }
       events: {
         Row: EventFields & { id: string; starts_at: string; approved_count: number }
         Insert: EventFields
@@ -87,6 +96,8 @@ export type Database = {
       }
       gallery_images: {
         Row: {
+          position: number
+          event_id: string | null
           alt_text: string | null
           category: string | null
           created_at: string
@@ -99,6 +110,8 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          event_id?: string | null
+          position?: number
           alt_text?: string | null
           category?: string | null
           created_at?: string
@@ -111,6 +124,8 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          event_id?: string | null
+          position?: number
           alt_text?: string | null
           category?: string | null
           created_at?: string
@@ -212,6 +227,11 @@ export type Database = {
       }
     }
     Functions: {
+      follow_event: {Args: {p_event:string;p_endpoint:string;p_key:string;p_auth:string}; Returns:string}
+      unfollow_event: {Args:{p_token:string}; Returns:undefined}
+      published_content: { Args: never; Returns: Entry[] }
+      request_place: { Args: {p_event_id:string;p_name:string;p_email:string}; Returns: {state:"received"|"closed"|"waitlisted"; receipt?:string} }
+      cancel_place: { Args: {p_event_id:string;p_receipt:string}; Returns: boolean }
       register_for_event: {
         Args: { p_event_id: string; p_name: string; p_email: string }
         Returns: "received" | "closed" | "full" | "waitlisted"

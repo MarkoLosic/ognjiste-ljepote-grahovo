@@ -1,3 +1,4 @@
+import { useLanguage } from "@/lib/language";
 import { ShareButton } from "@/components/ShareButton";
 import { useRef, useState } from "react";
 import { motion } from "framer-motion";
@@ -5,6 +6,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 import { Layout } from "@/components/layout/Layout";
 import { useSEO } from "@/lib/seo";
+import { pageMetadata } from "@/lib/pageMetadata";
 import {
   Dialog,
   DialogContent,
@@ -19,12 +21,8 @@ import { matchesName, placeSlug } from "@/lib/placeSearch";
 import { Input } from "@/components/ui/input";
 
 export default function OstalaSela() {
-  useSEO({
-    title: "Ostala sela opštine Bosansko Grahovo",
-    description:
-      "Pregled svih 32 naselja opštine Bosansko Grahovo — kratki istorijski opisi i prirodne karakteristike grahovskih sela.",
-    path: "/ostala-sela",
-  });
+  const { t } = useLanguage();
+  useSEO(pageMetadata("/ostala-sela"));
   const villageTrigger = useRef<HTMLButtonElement>(null);
   const { hash } = useLocation();
   const navigate = useNavigate();
@@ -52,13 +50,11 @@ export default function OstalaSela() {
               <ArrowLeft className="w-4 h-4" /> Nazad na Grad i sela
             </Link>
             <h1 className="font-serif text-4xl md:text-5xl font-bold text-foreground mb-6">
-              Ostala sela opštine Bosansko Grahovo
+              {t("Ostala sela opštine Bosansko Grahovo","Other villages of Bosansko Grahovo","Weitere Dörfer der Gemeinde")}
             </h1>
             <p className="text-muted-foreground text-lg leading-relaxed">
-              Opština Bosansko Grahovo broji 32 naseljena mjesta. Pored sela
-              prikazanih na stranici "Grad i sela", evo ostalih naselja koja
-              čine bogatu zajednicu grahovskog kraja. Kliknite na karticu za
-              detaljniji prikaz.
+              Ovdje možete pretražiti još {otherVillages.length} sela grahovskog kraja.
+              Odaberite selo za detaljniji prikaz.
             </p>
           </motion.div>
         </div>
@@ -76,6 +72,7 @@ export default function OstalaSela() {
             {filteredVillages.map((village, index) => (
               <motion.button
                 key={village.name}
+                id={placeSlug(village.name)}
                 type="button"
                 onClick={(event) => {
                   villageTrigger.current = event.currentTarget;

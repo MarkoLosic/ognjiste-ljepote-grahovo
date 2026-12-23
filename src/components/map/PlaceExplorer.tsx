@@ -1,9 +1,9 @@
+import { useLanguage } from "@/lib/language";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft, Building2, ChevronRight, House, Mountain, Navigation, Search, Waves } from "lucide-react";
 import { BundledImage } from "@/components/ui/BundledImage";
 import { places, type Place } from "@/data/places";
-import { useVillageImages } from "@/hooks/useVillageImages";
 import { matchesName, normalizeName } from "@/lib/placeSearch";
 import { PlaceMap } from "./PlaceMap";
 
@@ -11,11 +11,13 @@ const categories = ["Sve", "Naselja", "Planine", "Jezera"] as const;
 const icons = { Grad: Building2, Selo: House, Planina: Mountain, Jezero: Waves };
 const colors = { Grad: "text-primary", Selo: "text-forest", Planina: "text-[#97411b]", Jezero: "text-[#126395]" };
 
-export function PlaceExplorer() {
+export function PlaceExplorer({ images = {} }: { images?: Record<string, string> }) {
+  const { t } = useLanguage();
+  const categoryLabel = (key:string)=> t(key, { Sve:"All", Naselja:"Villages", Planine:"Mountains", Jezera:"Lakes" }[key],
+    { Sve:"Alle", Naselja:"Orte", Planine:"Berge", Jezera:"Seen" }[key]);
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<typeof categories[number]>("Sve");
   const [selected, setSelected] = useState<Place | null>(null);
-  const images = useVillageImages();
   const details = useRef<HTMLDivElement>(null);
   const search = useRef<HTMLInputElement>(null);
   const results = useMemo(() => places.filter(place => {
@@ -43,10 +45,10 @@ export function PlaceExplorer() {
       <div className="container mx-auto px-4 md:px-6">
         <div className="grid overflow-hidden rounded-xl border border-border bg-card md:h-[580px] md:grid-cols-[320px_minmax(0,1fr)] lg:grid-cols-[370px_minmax(0,1fr)] md:grid-rows-[auto_minmax(0,1fr)]">
           <div className="p-5 pb-0 md:p-6 md:pb-0">
-            <h2 id="map-title" className="font-serif text-3xl font-semibold mb-4">Mapa kraja</h2>
+            <h2 id="map-title" className="font-serif text-3xl font-semibold mb-4">{t("Mapa kraja","Regional map","Karte der Region")}</h2>
             <div className="relative">
               <Search size={18} className="absolute top-3.5 left-3 text-primary" />
-              <input type="search" ref={search} value={query} aria-label="Pretraži lokacije" placeholder="Pronađi mjesto"
+              <input type="search" ref={search} value={query} aria-label="Pretraži lokacije" placeholder={t("Pronađi mjesto","Find a place","Ort suchen")}
                 className="h-11 w-full rounded-md border bg-white pl-10 pr-3 text-base placeholder:text-slate-600 focus-visible:outline-forest"
                 onChange={event => { setQuery(event.target.value); setSelected(null); }}
                 onKeyDown={event => {
@@ -59,7 +61,7 @@ export function PlaceExplorer() {
               {categories.map(item => (
                 <button key={item} type="button" aria-pressed={category === item}
                   className="border-b-2 border-transparent py-3 text-sm font-medium text-slate-600 hover:text-forest aria-pressed:border-forest aria-pressed:text-forest"
-                  onClick={() => { setCategory(item); setSelected(null); }}>{item}</button>
+                  onClick={() => { setCategory(item); setSelected(null); }}>{categoryLabel(item)}</button>
               ))}
             </div>
           </div>
@@ -70,21 +72,21 @@ export function PlaceExplorer() {
             <div ref={details} tabIndex={-1} className="overflow-y-auto overscroll-contain px-5 md:px-6 pb-6 focus:outline-none scroll-mt-20">
               <button type="button" className="inline-flex items-center gap-1 py-3 text-sm font-medium text-forest hover:underline"
                 onClick={() => { setSelected(null); search.current?.focus(); }}>
-                <ArrowLeft size={16} /> Nazad na spisak
+                <ArrowLeft size={16} /> {t("Nazad na spisak","Back to list","Zurück zur Liste")}
               </button>
               {image && <BundledImage key={image} src={image} alt={selected.name} sizes="(min-width: 768px) 330px, 100vw" className="h-32 w-full rounded-md object-cover" />}
-              <h3 className="mt-3 font-serif text-2xl font-semibold">{selected.name}</h3>
-              <p className="mt-1 text-sm leading-relaxed text-slate-700">{selected.description}</p>
+              <h3 className="mt-3 font-serif text-2xl font-semibold">{t(selected.name)}</h3>
+              <p className="mt-1 text-sm leading-relaxed text-slate-700">{t(selected.description)}</p>
               <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-3 text-sm font-medium">
                 <a href={mapsUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-md bg-forest px-3 py-3 text-white hover:bg-primary">
-                  <Navigation size={16} /> {settlement ? "Navigacija" : "Google Maps"}
+                  <Navigation size={16} /> {settlement ? t("Navigacija","Directions","Route") : "Google Maps"}
                 </a>
-                {selected.href && <Link className="text-forest underline underline-offset-4" to={selected.href}>Pročitaj više</Link>}
+                {selected.href && <Link className="text-forest underline underline-offset-4" to={selected.href}>{t("Pročitaj više","Read more","Mehr lesen")}</Link>}
               </div>
             </div>
           ) : (
             <div className="min-h-0 px-5 md:px-6 flex flex-col">
-              <p role="status" className="py-3 text-sm text-slate-600">Broj lokacija · {results.length}</p>
+              <p role="status" className="py-3 text-sm text-slate-600">{t("Broj lokacija","Locations","Orte")} · {results.length}</p>
               {results.length ? (
                 <ul className="overflow-y-auto max-h-80 md:max-h-none pb-2">
                   {results.map(place => {
@@ -94,7 +96,7 @@ export function PlaceExplorer() {
                         <button type="button" onClick={() => select(place)}
                           className="w-full flex items-center text-left gap-3 py-3 px-1 hover:bg-forest/5 focus-visible:outline-offset-[-2px]">
                           <Icon size={19} className={colors[place.kind]} />
-                          <span className="flex-1 text-[15px] font-medium">{place.name}</span>
+                          <span className="flex-1 text-[15px] font-medium">{t(place.name)}</span>
                           <ChevronRight size={16} className="text-slate-600" />
                         </button>
                       </li>

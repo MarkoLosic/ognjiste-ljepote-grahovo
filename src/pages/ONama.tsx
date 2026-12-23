@@ -1,3 +1,6 @@
+import {localPreview} from "@/lib/club";
+import { useLanguage } from "@/lib/language";
+import { Support } from "@/components/ClubSections";
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { Send, CheckCircle } from "lucide-react";
@@ -6,20 +9,15 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { ORGANIZATION_SCHEMA, useSEO } from "@/lib/seo";
+import { useSEO } from "@/lib/seo";
+import { pageMetadata } from "@/lib/pageMetadata";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import heroImage from "@/assets/hero-mountains.jpg";
 import { BundledImage } from "@/components/ui/BundledImage";
 export default function ONama() {
-  useSEO({
-    title: "O nama — Ognjište Bosansko Grahovo",
-    description:
-      "Upoznajte Planinarsko Ekološko Društvo Ognjište Bosansko Grahovo — naša priča, misija i kontakt.",
-    path: "/o-nama",
-    jsonLdId: "ld-onama",
-    jsonLd: ORGANIZATION_SCHEMA,
-  });
+  const { t } = useLanguage();
+  useSEO(pageMetadata("/o-nama"));
   const [formData, setFormData] = useState({
     name: "",
     email: "",
@@ -32,6 +30,10 @@ export default function ONama() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (sending || submitted) return;
+    if (localPreview) {
+      toast({title:"Lokalni pregled",description:"Kontakt poruke su isključene tokom lokalne provjere."});
+      return;
+    }
     const message = {
       name: formData.name.trim(),
       email: formData.email.trim(),
@@ -86,10 +88,10 @@ export default function ONama() {
           duration: 0.6
         }} className="text-center max-w-3xl mx-auto">
             <h1 className="font-serif text-4xl md:text-5xl font-bold text-foreground mb-6">
-              O nama
+              {t("O nama","About us","Über uns")}
             </h1>
             <p className="text-muted-foreground text-lg leading-relaxed">
-              Upoznajte priču o Bosanskom Grahovu i zašto je ovo mjesto tako posebno.
+              {t("Upoznajte priču o Bosanskom Grahovu i zašto je ovo mjesto tako posebno.","Discover the story of Bosansko Grahovo and what makes it special.","Erfahren Sie, was Bosansko Grahovo so besonders macht.")}
             </p>
           </motion.div>
         </div>
@@ -111,7 +113,7 @@ export default function ONama() {
             duration: 0.6
           }}>
               <h2 className="font-serif text-3xl md:text-4xl font-semibold text-foreground mb-6">
-                Naša priča
+                {t("Naša priča","Our story","Unsere Geschichte")}
               </h2>
               <div className="space-y-4 text-muted-foreground leading-relaxed">
                 <p>Planinarsko Ekološko Društvo "Ognjište Bosansko Grahovo" nastalo je iz ljubavi prema ovom posebnom kraju i želje da se njegova ljepota podijeli sa svijetom. Naš cilj je očuvati tradiciju, promovisati prirodne ljepote i povezati ljude sa korijenima.</p>
@@ -148,6 +150,7 @@ export default function ONama() {
       </section>
 
       {/* Contact Form Section */}
+      <Support />
       <section id="kontakt" className="section-padding scroll-mt-16 md:scroll-mt-20 bg-cream">
         <div className="container mx-auto px-4">
           <motion.div initial={{
@@ -163,7 +166,7 @@ export default function ONama() {
         }} className="max-w-2xl mx-auto">
             <div className="text-center mb-10">
               <h2 className="font-serif text-3xl md:text-4xl font-semibold text-foreground mb-4">
-                Kontaktirajte nas
+                {t("Kontaktirajte nas","Contact us","Kontakt")}
               </h2>
               <p className="text-muted-foreground">
                 Imate pitanje ili želite podijeliti svoju priču? Javite nam se!
@@ -199,7 +202,7 @@ export default function ONama() {
                 </motion.div> : <>
                   <div className="grid md:grid-cols-2 gap-6">
                     <div className="space-y-2">
-                      <Label htmlFor="name">Ime i prezime</Label>
+                      <Label htmlFor="name">{t("Ime i prezime","Full name","Vor- und Nachname")}</Label>
                       <Input id="name" disabled={sending} maxLength={120} name="name" placeholder="Vaše ime" value={formData.name} onChange={handleChange} required className="bg-background" />
                     </div>
                     <div className="space-y-2">
@@ -208,15 +211,15 @@ export default function ONama() {
                     </div>
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="subject">Naslov</Label>
+                    <Label htmlFor="subject">{t("Naslov","Subject","Betreff")}</Label>
                     <Input id="subject" disabled={sending} maxLength={200} name="subject" placeholder="O čemu se radi?" value={formData.subject} onChange={handleChange} required className="bg-background" />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="message">Poruka</Label>
+                    <Label htmlFor="message">{t("Poruka","Message","Nachricht")}</Label>
                     <Textarea id="message" disabled={sending} maxLength={5000} name="message" placeholder="Vaša poruka..." rows={5} value={formData.message} onChange={handleChange} required className="bg-background resize-none" />
                   </div>
                   <Button type="submit" disabled={sending} className="w-full bg-primary text-primary-foreground hover:bg-primary/90 gap-2">
-                    {sending ? "Slanje..." : <><Send className="h-4 w-4" /> Pošalji</>}
+                    {sending ? "Slanje..." : <><Send className="h-4 w-4" /> {t("Pošalji","Send","Senden")}</>}
                   </Button>
                 </>}
             </motion.form>

@@ -9,3 +9,6 @@ verify_jwt = true
 # Uses one-time, server-generated scheduler tickets instead of browser sessions.
 [functions.send-event-reminders]
 verify_jwt = false
+
+[functions.notify-event-change]
+verify_jwt = true

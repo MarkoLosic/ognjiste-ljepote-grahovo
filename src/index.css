@@ -198,3 +198,18 @@
     @apply max-w-5xl mx-auto px-4 sm:px-6 lg:px-8;
   }
 }
+.dark {
+  color-scheme: dark;
+  --forest: 149 42% 72%;
+  --cream: 213 29% 15%;
+}
+.dark :is(.text-slate-600, .text-slate-700) { color: hsl(var(--muted-foreground)); }
+.dark .text-red-800 { color: #fda4af; }
+.dark .bg-forest.text-white { color: #0f172a; }
+.dark input.bg-white { background: hsl(var(--card)); }
+.dark .leaflet-container, .dark .leaflet-container button { color: #17283b; }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}
+
+.dark footer [class*="text-primary-foreground"] { color: #d6e3ed; }

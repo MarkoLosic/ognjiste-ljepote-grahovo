@@ -1,11 +1,12 @@
+import { ClubManager } from "@/components/admin/ClubManager";
+import { clubEnabled, localPreview } from "@/lib/club";
 import { EventManager } from "@/components/admin/EventManager";
 import { useCallback, useEffect, useState, useRef } from "react";
 import { useSEO } from "@/lib/seo";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Layout } from "@/components/layout/Layout";
-import { useAuth } from "@/contexts/AuthContext";
-import { useAdmin } from "@/hooks/useAdmin";
+import { usePanelAccess } from "@/hooks/useAdmin";
 import { supabase } from "@/integrations/supabase/client";
 import { prepareImageUpload } from "@/lib/prepareImageUpload";
 import { Button } from "@/components/ui/button";
@@ -52,9 +53,9 @@ export default function AdminDashboard() {
     title: "Administracija — Ognjište Bosansko Grahovo",
     description: "Upravljanje sadržajem i porukama društva Ognjište Bosansko Grahovo.",
     path: "/admin",
+    noIndex: true,
   });
-  const { user, loading: authLoading } = useAuth();
-  const { isAdmin, loading: adminLoading } = useAdmin();
+  const { signedIn, canOpen, isAdmin, loading: checkingAccess } = usePanelAccess();
   const navigate = useNavigate();
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -82,21 +83,18 @@ export default function AdminDashboard() {
   const editFileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (!authLoading && !user) {
+    if (checkingAccess) return;
+    if (!signedIn) {
       navigate("/login", { replace: true });
-    }
-  }, [user, authLoading, navigate]);
-
-  useEffect(() => {
-    if (!adminLoading && !isAdmin && user) {
+    } else if (!canOpen) {
       toast({
         title: "Pristup odbijen",
-        description: "Nemate administratorska prava.",
+        description: "Vaš nalog nema pristup administraciji.",
         variant: "destructive",
       });
       navigate("/", { replace: true });
     }
-  }, [isAdmin, adminLoading, user, navigate, toast]);
+  }, [checkingAccess, signedIn, canOpen, navigate, toast]);
 
   const fetchActivities = useCallback(async () => {
     try {
@@ -120,7 +118,7 @@ export default function AdminDashboard() {
   }, [toast]);
 
   useEffect(() => {
-    if (isAdmin) void fetchActivities();
+    if (isAdmin && !localPreview) void fetchActivities();
   }, [isAdmin, fetchActivities]);
 
   const handleFileSelect = (file: File) => {
@@ -463,7 +461,13 @@ export default function AdminDashboard() {
     }
   };
 
-  if (authLoading || adminLoading) {
+  if (localPreview && canOpen) return <Layout>
+    <div className="container mx-auto px-4 pt-10"><h1 className="mb-3 font-serif text-3xl font-semibold">Lokalni pregled</h1>
+      <p className="mb-5">Koristite samo probne prijave. Poruke se ne šalju. Podaci se brišu pri gašenju servera.</p>
+      <VillageImagesManager />
+      <EventManager/>
+    </div><ClubManager admin /></Layout>;
+  if (checkingAccess) {
     return (
       <Layout>
         <div className="min-h-[60vh] flex items-center justify-center">
@@ -473,9 +477,8 @@ export default function AdminDashboard() {
     );
   }
 
-  if (!user || !isAdmin) {
-    return null;
-  }
+  if (!canOpen) return null;
+  if (!isAdmin) return <Layout><ClubManager admin={false}/></Layout>;
 
   return (
     <Layout>
@@ -490,7 +493,7 @@ export default function AdminDashboard() {
           >
             <Shield className="h-8 w-8 text-primary" />
             <h1 className="text-3xl md:text-4xl font-serif font-bold text-foreground">
-              Admin Dashboard
+              Admin panel
             </h1>
           </motion.div>
           <motion.p
@@ -505,9 +508,13 @@ export default function AdminDashboard() {
       </section>
 
       <section className="py-8 md:py-12">
-        <div className="container mx-auto px-4"><EventManager /></div>
+        <div className="container mx-auto px-4">
+          <VillageImagesManager />
+          <EventManager />
+        </div>
       </section>
 
+      {clubEnabled && <ClubManager admin/>}
       {/* Analytics Section */}
       <section className="py-8 md:py-12 bg-muted/30">
         <div className="container mx-auto px-4">
@@ -740,20 +747,6 @@ export default function AdminDashboard() {
               </Card>
             </motion.div>
           </div>
-        </div>
-      </section>
-
-      {/* Village Images Section */}
-      <section className="py-8 md:py-12 bg-muted/30">
-        <div className="container mx-auto px-4">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.5 }}
-          >
-            <VillageImagesManager />
-          </motion.div>
         </div>
       </section>
 

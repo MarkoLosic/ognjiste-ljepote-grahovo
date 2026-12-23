@@ -1,7 +1,10 @@
+import { useLanguage } from "@/lib/language";
+import { clubEnabled } from "@/lib/club";
+import { MediaGallery } from "@/components/ClubSections";
 import { useState, useEffect, useRef, useMemo } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, Plus, ZoomIn, Trash2, Upload, ImagePlus, ChevronLeft, ChevronRight, Pencil } from "lucide-react";
+import { X, ZoomIn, Trash2, ChevronLeft, ChevronRight, Pencil } from "lucide-react";
 import { Layout } from "@/components/layout/Layout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,26 +14,16 @@ import { categories, photoCategory, type Category } from "@/lib/galleryCategorie
 import { useAdmin } from "@/hooks/useAdmin";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { Progress } from "@/components/ui/progress";
+import { GalleryUpload } from "@/components/admin/GalleryUpload";
+import { CategoryField } from "@/components/admin/CategoryField";
 import { BundledImage } from "@/components/ui/BundledImage";
 import { preferredFullImageUrl } from "@/lib/bundledImages";
-import { prepareImageUpload } from "@/lib/prepareImageUpload";
+import { getUserFriendlyError, loadGallery, type GalleryImage } from "@/lib/galleryImages";
 import { useSEO } from "@/lib/seo";
+import { pageMetadata } from "@/lib/pageMetadata";
 import { staticImages } from "@/data/gallery";
 import { useLocation, useNavigate } from "react-router-dom";
 import { ShareButton } from "@/components/ShareButton";
-
-interface GalleryImage {
-  category?: string | null;
-  id: string;
-  title: string | null;
-  description: string | null;
-  image_url: string;
-  created_at: string;
-  seo_title: string | null;
-  seo_description: string | null;
-  alt_text: string | null;
-}
 
 interface Photo {
   id: string;
@@ -41,74 +34,17 @@ interface Photo {
   upload?: GalleryImage;
 }
 
-const fields = "id, title, description, image_url, created_at, seo_title, seo_description, alt_text";
 const filters = ["Sve", ...categories] as const;
 
-function CategoryField({ value, onChange, disabled }: {
-  value: string;
-  onChange: (value: string) => void;
-  disabled: boolean;
-}) {
-  return (
-    <label className="block text-sm font-medium">
-      Kategorija
-      <select className="mt-2 block h-11 w-full rounded-md border bg-background px-3 text-base"
-        value={value} disabled={disabled} onChange={event => onChange(event.target.value)}>
-        <option value="">Automatski prema nazivu i opisu</option>
-        {categories.map(category => <option key={category}>{category}</option>)}
-      </select>
-    </label>
-  );
-}
-
-const MAX_TOTAL_SIZE = 100 * 1024 * 1024; // 100MB
-const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB per file
-const ALLOWED_MIME_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
-const ALLOWED_EXTENSIONS = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
-
-// Helper function to get user-friendly error messages
-function getUserFriendlyError(error: unknown, context: 'upload' | 'delete'): string {
-  const message = error && typeof error === "object" && "message" in error && typeof error.message === "string" ? error.message : "";
-  const msg = message.toLowerCase();
-  
-  if (msg.includes('policy') || msg.includes('permission') || msg.includes('denied')) {
-    return 'Nemate dozvolu za ovu operaciju';
-  }
-  if (msg.includes('size') || msg.includes('too large')) {
-    return 'Datoteka je prevelika';
-  }
-  if (msg.includes('storage') || msg.includes('bucket')) {
-    return context === 'upload' 
-      ? 'Greška pri spremanju slike' 
-      : 'Greška pri brisanju slike';
-  }
-  if (msg.includes('network') || msg.includes('fetch')) {
-    return 'Greška u mreži. Provjerite internet vezu';
-  }
-  if (msg.includes('duplicate')) {
-    return 'Slika s ovim imenom već postoji';
-  }
-  
-  return context === 'upload'
-    ? 'Došlo je do greške pri učitavanju. Pokušajte ponovo.'
-    : 'Došlo je do greške pri brisanju. Pokušajte ponovo.';
-}
-
 export default function Galerija() {
-  useSEO({
-    title: "Galerija — fotografije Bosanskog Grahova",
-    description:
-      "Galerija fotografija prirode, planina, sela i znamenitosti opštine Bosansko Grahovo iz objektiva članova i posjetilaca.",
-    path: "/galerija",
-  });
-  const [showUploadModal, setShowUploadModal] = useState(false);
+  const { t } = useLanguage();
+  useSEO(pageMetadata("/galerija"));
   const [dbImages, setDbImages] = useState<GalleryImage[]>([]);
-  const [uploading, setUploading] = useState(false);
-  const [uploadProgress, setUploadProgress] = useState(0);
-  const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   // SEO edit state
+  const [eventOptions, setEventOptions] = useState<{id:string;title:string}[]>([]);
+  const [position,setPosition] = useState(0);
+  const [eventId,setEventId] = useState("");
   const [editingImage, setEditingImage] = useState<GalleryImage | null>(null);
   const [editSeoTitle, setEditSeoTitle] = useState("");
   const [editSeoDescription, setEditSeoDescription] = useState("");
@@ -118,7 +54,6 @@ export default function Galerija() {
   
   const [filter, setFilter] = useState<typeof filters[number]>("Sve");
   const [categoryEnabled, setCategoryEnabled] = useState(false);
-  const [uploadCategory, setUploadCategory] = useState("");
   const [editCategory, setEditCategory] = useState("");
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -133,160 +68,14 @@ export default function Galerija() {
   async function fetchImages() {
     setLoading(true);
     setLoadFailed(false);
-    const legacy = document.querySelector('meta[name="gallery-categories"][content="automatic"]');
-    const response = legacy ? null : await supabase.from("gallery_images")
-      .select(`${fields}, category`)
-      .order("created_at", { ascending: false });
-
-    // Development builds and offline prerenders may not know the schema yet.
-    const missingColumn = !response || (response.error?.code === "42703" && response.error.message.includes("category"));
-    const { data, error } = missingColumn
-      ? await supabase.from("gallery_images").select(fields).order("created_at", { ascending: false })
-      : response;
-    setLoading(false);
-    if (error) {
-      setLoadFailed(true);
-      return;
-    }
-    setCategoryEnabled(!missingColumn);
-    setDbImages(data ?? []);
-  }
-
-  async function handleUpload() {
-    if (selectedFiles.length === 0) {
-      toast({
-        title: "Greška",
-        description: "Molimo odaberite barem jednu sliku",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    setUploading(true);
-    setUploadProgress(0);
-
-    const uploadedImages: GalleryImage[] = [];
-    let successCount = 0;
-    let errorCount = 0;
-
     try {
-      for (let i = 0; i < selectedFiles.length; i++) {
-        const file = selectedFiles[i];
-        
-        try {
-          // Validate file extension
-          const originalExt = file.name.split(".").pop()?.toLowerCase() || 'jpg';
-          if (!ALLOWED_EXTENSIONS.includes(originalExt)) {
-            throw new Error(`Nedozvoljen tip datoteke: ${originalExt}`);
-          }
-
-          // Shrink large photos before upload; the result becomes the stored original.
-          const uploadFile = await prepareImageUpload(file);
-          const fileExt = uploadFile.name.split(".").pop()?.toLowerCase() || originalExt;
-          
-          // Generate unique filename with random string to avoid collisions
-          const randomId = Math.random().toString(36).substring(2, 10);
-          const fileName = `${Date.now()}-${randomId}-${i}.${fileExt}`;
-          const filePath = `images/${fileName}`;
-
-          console.log(`Uploading file ${i + 1}/${selectedFiles.length}: ${file.name} -> ${filePath}`);
-
-          const { error: uploadError, data: uploadData } = await supabase.storage
-            .from("gallery")
-            .upload(filePath, uploadFile, {
-              cacheControl: '3600',
-              upsert: false
-            });
-
-          if (uploadError) {
-            console.error(`Storage upload error for ${file.name}:`, uploadError);
-            throw uploadError;
-          }
-
-          console.log(`Storage upload successful for ${file.name}:`, uploadData);
-
-          // Get public URL
-          const { data: urlData } = supabase.storage
-            .from("gallery")
-            .getPublicUrl(filePath);
-
-          const publicUrl = urlData.publicUrl;
-          console.log(`Public URL for ${file.name}:`, publicUrl);
-
-          // Insert into database
-          const insertPayload = {
-            title: file.name.split(".")[0] || null,
-            image_url: publicUrl,
-            ...(categoryEnabled && { category: uploadCategory || null }),
-          };
-          
-          console.log(`Inserting to gallery_images:`, insertPayload);
-
-          const { data: insertedData, error: dbError } = await supabase
-            .from("gallery_images")
-            .insert(insertPayload)
-            .select()
-            .single();
-
-          if (dbError) {
-            console.error(`Database insert error for ${file.name}:`, dbError);
-            throw dbError;
-          }
-
-          console.log(`Database insert successful:`, insertedData);
-
-          if (insertedData) {
-            uploadedImages.push(insertedData);
-          }
-          
-          successCount++;
-        } catch (fileError: unknown) {
-          console.error(`Error uploading ${file.name}:`, fileError);
-          errorCount++;
-          
-          // Show toast for each failed file with user-friendly message
-          toast({
-            title: "Greška pri učitavanju",
-            description: `Neuspješno: ${file.name} - ${getUserFriendlyError(fileError, 'upload')}`,
-            variant: "destructive",
-          });
-        }
-
-        // Update progress
-        setUploadProgress(Math.round(((i + 1) / selectedFiles.length) * 100));
-      }
-
-      // Immediately add uploaded images to state for instant display
-      if (uploadedImages.length > 0) {
-        setDbImages(prev => [...uploadedImages, ...prev]);
-        setFilter("Sve");
-      }
-
-      if (successCount > 0) {
-        toast({
-          title: "Uspješno",
-          description: `Učitano ${successCount} ${successCount === 1 ? 'slika' : 'slika'}${errorCount > 0 ? `, ${errorCount} neuspješno` : ''}`,
-        });
-      } else {
-        toast({
-          title: "Greška",
-          description: "Nijedna slika nije učitana",
-          variant: "destructive",
-        });
-      }
-
-      setShowUploadModal(false);
-      setSelectedFiles([]);
-    } catch (error: unknown) {
-      console.error("Upload error:", error);
-      toast({
-        title: "Greška",
-        description: getUserFriendlyError(error, 'upload'),
-        variant: "destructive",
-      });
+      const result = await loadGallery();
+      setCategoryEnabled(result.categoryEnabled);
+      setDbImages(result.images);
+    } catch {
+      setLoadFailed(true);
     } finally {
-      setUploading(false);
-      setUploadProgress(0);
+      setLoading(false);
     }
   }
 
@@ -331,6 +120,10 @@ export default function Galerija() {
 
   function openSeoEditor(image: GalleryImage) {
     setEditingImage(image);
+    setPosition(image.position ?? 0);
+    setEventId(image.event_id ?? "");
+    if (clubEnabled) void supabase.from("events").select("id,title").eq("status","published").lt("starts_at",new Date().toISOString())
+      .order("starts_at",{ascending:false}).then(({data})=>setEventOptions(data ?? []));
     setEditCategory(image.category ?? "");
     setEditTitle(image.title || "");
     setEditSeoTitle(image.seo_title || "");
@@ -355,6 +148,7 @@ export default function Galerija() {
         seo_title: editSeoTitle.trim() || null,
         seo_description: editSeoDescription.trim() || null,
         alt_text: editAltText.trim() || null,
+        ...(clubEnabled && { position, event_id:eventId || null }),
         ...(categoryEnabled && { category: editCategory || null }),
       };
       const { error } = await supabase
@@ -378,68 +172,8 @@ export default function Galerija() {
     }
   }
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files || []);
-    
-    if (files.length === 0) return;
-
-    // Validate MIME types
-    const invalidTypes = files.filter(f => !ALLOWED_MIME_TYPES.includes(f.type));
-    if (invalidTypes.length > 0) {
-      toast({
-        title: "Nedozvoljeni format",
-        description: "Dozvoljeni su samo JPEG, PNG, GIF i WebP formati",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    // Validate individual file sizes
-    const oversizedFiles = files.filter(f => f.size > MAX_FILE_SIZE);
-    if (oversizedFiles.length > 0) {
-      toast({
-        title: "Datoteka prevelika",
-        description: `${oversizedFiles.length} ${oversizedFiles.length === 1 ? 'slika prelazi' : 'slika prelaze'} limit od 10MB`,
-        variant: "destructive",
-      });
-      return;
-    }
-
-    // Validate file extensions
-    const invalidExtensions = files.filter(f => {
-      const ext = f.name.split('.').pop()?.toLowerCase() || '';
-      return !ALLOWED_EXTENSIONS.includes(ext);
-    });
-    if (invalidExtensions.length > 0) {
-      toast({
-        title: "Nedozvoljeni format",
-        description: "Dozvoljeni su samo JPEG, PNG, GIF i WebP formati",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    // Calculate total size
-    const totalSize = files.reduce((sum, file) => sum + file.size, 0);
-    
-    if (totalSize > MAX_TOTAL_SIZE) {
-      toast({
-        title: "Previše velika veličina",
-        description: `Ukupna veličina slika prelazi 100MB. Trenutno: ${(totalSize / (1024 * 1024)).toFixed(1)}MB`,
-        variant: "destructive",
-      });
-      return;
-    }
-
-    setSelectedFiles(files);
-  };
-
-  const removeFile = (index: number) => {
-    setSelectedFiles(prev => prev.filter((_, i) => i !== index));
-  };
-
   const photos = useMemo<Photo[]>(() => [
-    ...dbImages.map(upload => ({
+    ...[...dbImages].sort((a,b)=>(a.position ?? 0)-(b.position ?? 0)).map(upload => ({
       id: upload.id,
       src: upload.image_url,
       title: upload.seo_title || upload.title || upload.alt_text || "Fotografija",
@@ -502,10 +236,6 @@ export default function Galerija() {
     });
   }, [selectedImageIndex, allImages]);
 
-  const getTotalSize = () => {
-    const totalBytes = selectedFiles.reduce((sum, file) => sum + file.size, 0);
-    return (totalBytes / (1024 * 1024)).toFixed(1);
-  };
 
   return (
     <Layout>
@@ -519,24 +249,19 @@ export default function Galerija() {
             className="text-center max-w-3xl mx-auto"
           >
             <h1 className="font-serif text-4xl md:text-5xl font-bold text-foreground mb-6">
-              Galerija Bosanskog Grahova
+              {t("Galerija Bosanskog Grahova","Bosansko Grahovo gallery","Bilder aus Bosansko Grahovo")}
             </h1>
             <p className="text-muted-foreground text-lg leading-relaxed mb-8">
-              Uživajte u fotografijama koje prikazuju ljepote našeg kraja.
+              {t("Uživajte u fotografijama koje prikazuju ljepote našeg kraja.","Explore the region through photographs.","Entdecken Sie die Region in Bildern.")}
             </p>
             
             {isAdmin && (
-              <Button
-                disabled={loading || loadFailed}
-                onClick={() => {
-                  setUploadCategory(filter === "Sve" ? "" : filter);
-                  setShowUploadModal(true);
-                }}
-                className="bg-primary text-primary-foreground hover:bg-primary/90 gap-2"
-              >
-                <Plus className="h-5 w-5" />
-                Dodaj slike
-              </Button>
+              <GalleryUpload enabled={!loading && !loadFailed} categoryEnabled={categoryEnabled}
+                initialCategory={filter === "Sve" ? "" : filter}
+                onUploaded={images => {
+                  setDbImages(previous => [...images, ...previous]);
+                  setFilter("Sve");
+                }} />
             )}
           </motion.div>
           <div role="group" aria-label="Kategorije fotografija" className="grid grid-cols-3 justify-items-center gap-x-1 sm:flex sm:flex-wrap sm:justify-center sm:gap-x-8">
@@ -551,7 +276,8 @@ export default function Galerija() {
                   onClick={() => setFilter(category)}
                   className="flex items-center gap-1.5 border-b-2 border-transparent py-3 text-sm font-medium text-slate-600 hover:text-forest aria-pressed:border-forest aria-pressed:text-forest sm:text-base"
                 >
-                  {category}
+                  {t(category, {Sve:"All",Planine:"Mountains",Priroda:"Nature",Sela:"Villages",Grad:"Town",Ostalo:"Other"}[category],
+                    {Sve:"Alle",Planine:"Berge",Priroda:"Natur",Sela:"Dörfer",Grad:"Stadt",Ostalo:"Andere"}[category])}
                   <span className="text-xs tabular-nums" aria-hidden="true">{count}</span>
                 </button>
               );
@@ -560,6 +286,7 @@ export default function Galerija() {
         </div>
       </section>
 
+      <MediaGallery />
       <section className="container mx-auto px-4 pt-8 pb-16 md:pb-24" aria-label="Fotografije">
         {linkedId && !loading && !loadFailed && !linkedPhoto && <p role="status" className="mb-6 text-center">Fotografija iz linka nije pronađena.</p>}
         {loading && <p role="status" className="mb-6 text-center">Učitavanje fotografija…</p>}
@@ -731,140 +458,9 @@ export default function Galerija() {
         </Dialog.Portal>
       </Dialog.Root>
 
-      {/* Upload Modal */}
-      <AnimatePresence>
-        {showUploadModal && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 bg-foreground/50 flex items-center justify-center p-4"
-            onClick={() => !uploading && setShowUploadModal(false)}
-          >
-            <motion.div
-              initial={{ scale: 0.95, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.95, opacity: 0 }}
-              className="bg-background rounded-xl p-6 md:p-8 max-w-lg w-full shadow-xl max-h-[90vh] overflow-y-auto"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="flex justify-between items-center mb-6">
-                <h3 className="font-serif text-2xl font-semibold text-foreground">
-                  Dodaj slike
-                </h3>
-                <button
-                  onClick={() => !uploading && setShowUploadModal(false)}
-                  className="p-1 hover:bg-muted rounded-full transition-colors"
-                  disabled={uploading}
-                >
-                  <X className="h-5 w-5 text-muted-foreground" />
-                </button>
-              </div>
-
-              <div className="space-y-4 mb-6">
-                <div
-                  className="border-2 border-dashed border-border rounded-lg p-8 text-center cursor-pointer hover:border-primary/50 transition-colors"
-                  onClick={() => !uploading && fileInputRef.current?.click()}
-                >
-                  <ImagePlus className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                  <p className="text-muted-foreground mb-2">
-                    Kliknite za odabir slika
-                  </p>
-                  <p className="text-sm text-muted-foreground/70">
-                    JPG, PNG - ukupno do 100MB
-                  </p>
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    accept="image/*"
-                    multiple
-                    onChange={handleFileChange}
-                    className="hidden"
-                    disabled={uploading}
-                  />
-                </div>
-
-                {categoryEnabled && <CategoryField value={uploadCategory} onChange={setUploadCategory} disabled={uploading} />}
-
-                {/* Selected files list */}
-                {selectedFiles.length > 0 && (
-                  <div className="space-y-2">
-                    <div className="flex justify-between items-center text-sm">
-                      <span className="text-foreground font-medium">
-                        Odabrano: {selectedFiles.length} {selectedFiles.length === 1 ? 'slika' : 'slika'}
-                      </span>
-                      <span className="text-muted-foreground">
-                        {getTotalSize()} MB / 100 MB
-                      </span>
-                    </div>
-                    <div className="max-h-40 overflow-y-auto space-y-1">
-                      {selectedFiles.map((file, index) => (
-                        <div
-                          key={index}
-                          className="flex items-center justify-between bg-muted/50 rounded-md px-3 py-2"
-                        >
-                          <span className="text-sm text-foreground truncate flex-1 mr-2">
-                            {file.name}
-                          </span>
-                          <div className="flex items-center gap-2">
-                            <span className="text-xs text-muted-foreground">
-                              {(file.size / (1024 * 1024)).toFixed(1)} MB
-                            </span>
-                            {!uploading && (
-                              <button
-                                onClick={() => removeFile(index)}
-                                className="p-1 hover:bg-destructive/20 rounded transition-colors"
-                              >
-                                <X className="h-4 w-4 text-destructive" />
-                              </button>
-                            )}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {/* Upload progress */}
-                {uploading && (
-                  <div className="space-y-2">
-                    <div className="flex justify-between text-sm">
-                      <span className="text-foreground">Učitavanje...</span>
-                      <span className="text-muted-foreground">{uploadProgress}%</span>
-                    </div>
-                    <Progress value={uploadProgress} className="h-2" />
-                  </div>
-                )}
-              </div>
-
-              <div className="flex gap-3">
-                <Button
-                  variant="outline"
-                  className="flex-1"
-                  onClick={() => {
-                    setShowUploadModal(false);
-                    setSelectedFiles([]);
-                  }}
-                  disabled={uploading}
-                >
-                  Odustani
-                </Button>
-                <Button
-                  className="flex-1 bg-primary text-primary-foreground hover:bg-primary/90"
-                  onClick={handleUpload}
-                  disabled={uploading || selectedFiles.length === 0}
-                >
-                  {uploading ? "Učitavanje..." : `Učitaj (${selectedFiles.length})`}
-                </Button>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
       {/* SEO Edit Modal */}
       <AnimatePresence>
-        {editingImage && (
+        {isAdmin && editingImage && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -901,6 +497,16 @@ export default function Galerija() {
               </div>
 
               <div className="space-y-4 mb-6">
+                {clubEnabled && <>
+                  <label className="block">Redoslijed fotografije<Input type="number" value={position} onChange={e=>setPosition(Math.trunc(+e.target.value))}/></label>
+                  <label className="block">Završeni događaj
+                    <select className="mt-1 block h-11 w-full border bg-background" value={eventId} onChange={e=>setEventId(e.target.value)}>
+                      <option value="">Bez događaja</option>
+                      {eventId && !eventOptions.some(entry=>entry.id===eventId) && <option value={eventId}>Zadrži vezu</option>}
+                      {eventOptions.map(entry=><option key={entry.id} value={entry.id}>{entry.title}</option>)}
+                    </select>
+                  </label>
+                </>}
                 {categoryEnabled && <CategoryField value={editCategory} onChange={setEditCategory} disabled={savingSeo} />}
                 <div>
                   <Label htmlFor="seo-title-name">Naslov slike</Label>

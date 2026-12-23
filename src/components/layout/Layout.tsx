@@ -1,3 +1,4 @@
+import { PageContent } from "@/components/ClubSections";
 import { ReactNode } from "react";
 import { Navbar } from "./Navbar";
 import { Footer } from "./Footer";
@@ -12,6 +13,7 @@ export function Layout({ children }: LayoutProps) {
       <Navbar />
       <main className="flex-1 overflow-x-clip pt-16 md:pt-20">
         {children}
+        <PageContent />
       </main>
       <Footer />
     </div>

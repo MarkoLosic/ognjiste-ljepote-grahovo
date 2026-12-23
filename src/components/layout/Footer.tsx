@@ -1,3 +1,5 @@
+import { usePublishedTrails } from "@/hooks/useClub";
+import { useLanguage, navigation } from "@/lib/language";
 import { Link } from "react-router-dom";
 import { Facebook, Instagram, Mail, MapPin, Phone } from "lucide-react";
 import logo from "@/assets/logo-small.png";
@@ -8,14 +10,28 @@ const quickLinks = [
   { href: "/grad-i-sela#mapa", label: "Mapa kraja" },
   { href: "/#vrijeme", label: "Vremenska prognoza" },
   { href: "/planine", label: "Planine" },
+  { href: "/planine#staze", label: "Planinarske staze" },
+  { href: "/grad-i-sela#vodic", label: "Turistički vodič" },
+  { href: "/o-nama#podrska", label: "Podrška društvu" },
   { href: "/galerija", label: "Galerija" },
   { href: "/aktivnosti", label: "Aktivnosti" },
   { href: "/o-nama", label: "O nama" },
 ];
 
 export function Footer() {
+  const {t} = useLanguage();
+  const hasTrails = usePublishedTrails().length > 0;
+  const extra:Record<string,[string,string]> = {
+    "Mapa kraja":["Map","Karte"], "Vremenska prognoza":["Weather","Wetter"],
+    "Planinarske staze":["Hiking trails","Wanderwege"], "Turistički vodič":["Visitor guide","Reiseführer"],
+    "Podrška društvu":["Support us","Unterstützen"]
+  };
+  const label = (item:typeof quickLinks[number]) => {
+    const link = navigation.find(n=>n.href===item.href);
+    return t(item.label,link?.en ?? extra[item.label]?.[0],link?.de ?? extra[item.label]?.[1]);
+  };
   return (
-    <footer className="bg-foreground text-primary-foreground">
+    <footer className="bg-foreground text-primary-foreground dark:bg-slate-950 dark:text-slate-100">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-12 md:py-16">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-10 md:gap-8">
           {/* Brand */}
@@ -38,15 +54,15 @@ export function Footer() {
 
           {/* Quick Links */}
           <div>
-            <h4 className="font-serif text-lg font-semibold mb-4">Brze veze</h4>
+            <h4 className="font-serif text-lg font-semibold mb-4">{t("Brze veze","Quick links","Direktlinks")}</h4>
             <ul className="space-y-2">
-              {quickLinks.map((link) => (
+              {quickLinks.filter(link => hasTrails || link.href !== "/planine#staze").map((link) => (
                 <li key={link.href}>
                   <Link
                     to={link.href}
                     className="text-primary-foreground/70 hover:text-primary-foreground transition-colors text-sm"
                   >
-                    {link.label}
+                    {label(link)}
                   </Link>
                 </li>
               ))}
@@ -55,7 +71,7 @@ export function Footer() {
 
           {/* Contact & Social */}
           <div>
-            <h4 className="font-serif text-lg font-semibold mb-4">Kontakt</h4>
+            <h4 className="font-serif text-lg font-semibold mb-4">{t("Kontakt","Contact","Kontakt")}</h4>
             <div className="space-y-3 text-sm text-primary-foreground/70">
               <div className="flex items-center gap-2">
                 <MapPin className="h-4 w-4 flex-shrink-0" />

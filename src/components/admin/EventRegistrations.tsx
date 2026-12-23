@@ -1,9 +1,19 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { decisionLabels, isFull, reminderStatus, type ClubEvent, type Registration } from "@/lib/events";
+import { normalizeName } from "@/lib/placeSearch";
+import { AttendanceSheet } from "./AttendanceSheet";
+
+type Filter = "all" | Registration["status"] | "unconfirmed";
+
+function unconfirmed(person: Registration) {
+  return Boolean(person.decision_id && !person.notification_sent_at);
+}
 
 async function notify(decisionId: string) {
   const uncertain = "Slanje e-maila nije potvrđeno. Provjerite status i pokušajte ponovo.";
@@ -28,6 +38,8 @@ export function EventRegistrations({ event, close }: { event: ClubEvent; close: 
   const client = useQueryClient();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState<Filter>("all");
   const { data, isPending, isError, refetch } = useQuery({
     queryKey: ["events", "admin", "registrations", event.id],
     gcTime: 0,
@@ -48,8 +60,17 @@ export function EventRegistrations({ event, close }: { event: ClubEvent; close: 
   });
   const full = isFull(event);
   const pending = data?.filter(person => person.status === "pending") ?? [];
+  const approved = useMemo(() => data?.filter(person => person.status === "approved") ?? [], [data]);
   const showQueue = full || pending.some(person => person.joined_waitlist);
   const mayApprove = event.status === "published" && Date.parse(event.starts_at) > Date.now() && !full;
+  const query = normalizeName(search);
+  // Keep positions in the original, pending-first list when filtering the queue.
+  const visible = (data ?? []).map((person, index) => ({ person, index })).filter(({ person }) => {
+    const matchesStatus = filter === "all" || person.status === filter || (filter === "unconfirmed" && unconfirmed(person));
+    if (!matchesStatus) return false;
+    return !query || normalizeName(person.name).includes(query) || normalizeName(person.email).includes(query);
+  });
+  const canPrint = !busy && !isError && approved.length > 0 && approved.length === event.approved_count;
 
   async function decide(person: Registration, status: "approved" | "rejected" | "remove") {
     if (busy) return;
@@ -88,7 +109,7 @@ export function EventRegistrations({ event, close }: { event: ClubEvent; close: 
 
   return (
     <Dialog open onOpenChange={open => { if (!open && !busy) close(); }}>
-      <DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] max-w-2xl overflow-y-auto bg-card">
+      <DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] max-w-2xl grid-cols-1 overflow-y-auto bg-card p-4 sm:p-6">
         <DialogTitle className="break-words pr-6 font-serif text-2xl">Prijave za {event.title}</DialogTitle>
         <DialogDescription>
           Odobreno {event.approved_count}{event.capacity ? " od " + event.capacity : ""}. Nakon odluke sistem pokušava poslati e-mail učesniku. Provjerite status slanja uz prijavu.
@@ -100,12 +121,50 @@ export function EventRegistrations({ event, close }: { event: ClubEvent; close: 
             {mayApprove && " Oslobođeno mjesto potvrdite odabirom „Odobri“."}
           </p>
         )}
+        {data && !isError && data.length > 0 && (
+          <div className="space-y-2">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="text-sm font-medium">Pretraži prijave
+                <Input className="mt-1" type="search" autoComplete="off" placeholder="Ime ili e-mail"
+                  value={search} onChange={e => setSearch(e.target.value)} />
+              </label>
+              <label className="text-sm font-medium">Status prijave
+                <select className="mt-1 h-10 w-full rounded-md border border-input bg-background px-2 text-base md:text-sm"
+                  value={filter} onChange={e => setFilter(e.target.value as Filter)}>
+                  <option value="all">Sve prijave ({data.length})</option>
+                  <option value="pending">{showQueue ? "Lista čekanja" : "Čekaju odluku"} ({pending.length})</option>
+                  <option value="approved">Odobrene ({approved.length})</option>
+                  <option value="rejected">Odbijene i povučene ({data.length - pending.length - approved.length})</option>
+                  <option value="unconfirmed">Nepotvrđeno slanje ({data.filter(unconfirmed).length})</option>
+                </select>
+              </label>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-3 text-sm">
+                <span role="status">Prikazano {visible.length} od {data.length}</span>
+                {(search || filter !== "all") && (
+                  <button className="min-h-10 underline" onClick={() => { setSearch(""); setFilter("all"); }}>Poništi filtere</button>
+                )}
+              </div>
+              {approved.length > 0 && (
+                <Button variant="outline" disabled={!canPrint} onClick={() => window.print()}>
+                  <Printer />Štampaj sve odobrene ({approved.length})
+                </Button>
+              )}
+            </div>
+            {approved.length !== event.approved_count && (
+              <p className="text-sm" role="status">Broj odobrenih se promijenio. Sačekajte osvježavanje spiska prije štampe.</p>
+            )}
+          </div>
+        )}
+        <AttendanceSheet event={event} approved={canPrint ? approved : []} />
         {message && <p role="status" className="break-words font-medium">{message}</p>}
         {isPending ? <p role="status">Učitavanje prijava…</p>
           : isError ? <p role="alert">Prijave nisu učitane. <button className="underline" onClick={() => void refetch()}>Pokušaj ponovo</button></p>
           : !data.length ? <p>Još nema prijava.</p>
+          : !visible.length ? <p>Nema prijava koje odgovaraju pretrazi i odabranom statusu.</p>
           : <ul className="divide-y">
-            {data.map((person, index) => (
+            {visible.map(({ person, index }) => (
               <li key={person.id} className="flex min-w-0 flex-wrap items-center justify-between gap-3 py-4">
                 <div className="min-w-0 break-words">
                   <p className="font-semibold">{person.name}</p>
@@ -120,8 +179,8 @@ export function EventRegistrations({ event, close }: { event: ClubEvent; close: 
                     </p>
                   )}
                 </div>
-                <div className="flex flex-wrap gap-2">
-                  {person.decision_id && !person.notification_sent_at && Date.parse(event.starts_at) > Date.now()
+                <div className="flex min-w-0 flex-wrap gap-2">
+                  {unconfirmed(person) && Date.parse(event.starts_at) > Date.now()
                     && (person.status !== "approved" || event.status === "published") &&
                     <Button variant="outline" disabled={busy} onClick={() => void retry(person)}>Ponovi slanje</Button>}
                   {person.status !== "approved" && <Button disabled={busy || !mayApprove} onClick={() => void decide(person, "approved")}>Odobri</Button>}

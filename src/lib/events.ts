@@ -7,7 +7,7 @@ export const decisionLabels = { pending: "Čeka odluku", approved: "Odobreno", r
 
 export function availability(event: ClubEvent, now = Date.now()) {
   if (event.status !== "published") return eventLabels[event.status];
-  if (Date.parse(event.starts_at) <= now) return "Prijave su završene";
+  if (!(Date.parse(event.starts_at) > now)) return "Prijave su završene";
   if (!event.registration_open) return "Prijave su zatvorene";
   return null;
 }

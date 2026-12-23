@@ -1,3 +1,4 @@
+import { SmartImage } from "@/components/ui/SmartImage";
 import { ShareButton } from "@/components/ShareButton";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "react-router-dom";
@@ -6,7 +7,8 @@ import { Layout } from "@/components/layout/Layout";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { formatActivityDate, type ActivityRecord } from "@/hooks/useActivities";
-import { SITE_BASE_URL, useSEO } from "@/lib/seo";
+import { useSEO } from "@/lib/seo";
+import { activityMetadata } from "@/lib/pageMetadata";
 
 function getPrerenderedActivity(): ActivityRecord | null {
   if (typeof document === "undefined") return null;
@@ -47,24 +49,11 @@ export default function Aktivnost({
     },
   });
 
-  useSEO({
-    title: activity ? `${activity.title} — Ognjište Bosansko Grahovo` : "Aktivnost — Ognjište Bosansko Grahovo",
-    description: activity?.description?.slice(0, 155) || "Aktivnosti Planinarsko Ekološkog Društva Ognjište Bosansko Grahovo.",
+  useSEO(activity ? activityMetadata(activity) : {
+    title: isPending ? "Aktivnost — Ognjište Bosansko Grahovo" : "Aktivnost nije dostupna — Ognjište Bosansko Grahovo",
+    description: "Objave društva Ognjište Bosansko Grahovo.",
     path: `/aktivnosti/${activityId}`,
-    image: activity?.image_url,
-    type: "article",
-    jsonLdId: "ld-activity",
-    jsonLd: activity ? {
-      "@context": "https://schema.org",
-      "@type": "Article",
-      mainEntityOfPage: `${SITE_BASE_URL}/aktivnosti/${activity.id}`,
-      headline: activity.title,
-      datePublished: activity.created_at,
-      image: activity.image_url,
-      description: activity.description ?? undefined,
-      author: { "@type": "Organization", "@id": `${SITE_BASE_URL}/#organization` },
-      publisher: { "@type": "Organization", "@id": `${SITE_BASE_URL}/#organization` },
-    } : undefined,
+    noIndex: !isPending && !isError,
   });
 
   return (
@@ -90,7 +79,7 @@ export default function Aktivnost({
               <time className="mr-auto" dateTime={activity.created_at}>{formatActivityDate(activity.created_at)}</time>
               <ShareButton path={"/aktivnosti/" + activity.id} title={activity.title} />
             </div>
-            <img src={activity.image_url} alt={activity.title} className="mb-8 aspect-[16/9] w-full rounded-xl object-cover" fetchPriority="high" />
+            <SmartImage eager src={activity.image_url} alt={activity.title} className="mb-8 aspect-[16/9] w-full rounded-xl object-cover" />
             {activity.description && <div className="prose prose-lg max-w-none whitespace-pre-wrap text-foreground">{activity.description}</div>}
           </>
         ) : (

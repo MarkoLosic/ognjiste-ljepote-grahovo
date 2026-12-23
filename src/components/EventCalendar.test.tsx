@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 import { availability, isFull, type ClubEvent } from "@/lib/events";
 import { EventCalendar } from "./EventCalendar";
@@ -31,6 +31,48 @@ beforeEach(() => {
 function show(element: React.ReactNode) {
   render(<QueryClientProvider client={new QueryClient()}>{element}</QueryClientProvider>);
 }
+
+it("shows an empty calendar without registration or waiting list controls", async () => {
+  api.abortSignal.mockResolvedValue({ data: [], error: null });
+  show(<EventCalendar />);
+  expect(await screen.findByText("Trenutno nema najavljenih događaja.")).toBeVisible();
+  expect(screen.queryByRole("button")).toBeNull();
+  expect(screen.queryByRole("textbox")).toBeNull();
+});
+
+it("withdraws the open form when a refresh fails or the event is removed", async () => {
+  const client = new QueryClient();
+  render(<QueryClientProvider client={client}><EventCalendar /></QueryClientProvider>);
+  fireEvent.click(await screen.findByRole("button", { name: /Prijavi se za/ }));
+  expect(screen.getByLabelText("E-mail")).toBeVisible();
+  api.abortSignal.mockResolvedValueOnce({ error: new Error("offline") });
+  await client.invalidateQueries({ queryKey: ["events"] });
+  expect(await screen.findByRole("alert")).toBeVisible();
+  expect(screen.queryByLabelText("E-mail")).toBeNull();
+  api.abortSignal.mockResolvedValueOnce({ data: [], error: null });
+  fireEvent.click(screen.getByText("Pokušaj ponovo"));
+  expect(await screen.findByText("Trenutno nema najavljenih događaja.")).toBeVisible();
+  expect(screen.queryByRole("button", { name: /prijavi/i })).toBeNull();
+  expect(api.rpc).not.toHaveBeenCalled();
+});
+
+it("removes an open registration form at the event start without a data refresh", () => {
+  vi.useFakeTimers();
+  try {
+    vi.setSystemTime(Date.parse(trip.starts_at) - 1000);
+    const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
+    client.setQueryData(["events", "calendar"], [trip]);
+    render(<QueryClientProvider client={client}><EventCalendar /></QueryClientProvider>);
+    fireEvent.click(screen.getByRole("button", { name: /Prijavi se za/ }));
+    expect(screen.getByLabelText("E-mail")).toBeVisible();
+    act(() => vi.advanceTimersByTime(1000));
+    expect(screen.getByText("Prijave su završene")).toBeVisible();
+    expect(screen.queryByLabelText("E-mail")).toBeNull();
+    expect(api.rpc).not.toHaveBeenCalled();
+  } finally {
+    vi.useRealTimers();
+  }
+});
 
 it("uses the local calendar date and only requests visible events", async () => {
   show(<EventCalendar />);
@@ -147,4 +189,72 @@ it("retains order when a place becomes available and waits for admin approval", 
   expect(screen.getByText("Lista čekanja · 2. mjesto").closest("li")).toHaveTextContent("Second");
   expect(api.update).not.toHaveBeenCalled();
   expect(api.invoke).not.toHaveBeenCalled();
+});
+
+const registrations = [
+  { id: "p1", name: "Prva Osoba", status: "pending", joined_waitlist: true },
+  { id: "p2", name: "Đorđe Marić", status: "pending", joined_waitlist: true },
+  { id: "a1", name: "Zora Babić", status: "approved", decision_id: "d1" },
+  { id: "a2", name: "Ana Šarić", status: "approved", decision_id: "d2", notification_sent_at: "2027-01-01" },
+  { id: "r", name: "Treća Osoba", status: "rejected", approval_withdrawn: true },
+].map(person => ({ ...person, email: person.id + "@example.invalid" }));
+
+function showRegistrations(count = 2) {
+  api.abortSignal.mockResolvedValue({ data: registrations });
+  show(<EventRegistrations event={{ ...trip, approved_count: count }} close={vi.fn()} />);
+}
+
+it("keeps original queue positions when searching and resets both filters", async () => {
+  showRegistrations();
+  const search = await screen.findByRole("searchbox");
+  const status = screen.getByRole("combobox");
+  fireEvent.change(status, { target: { value: "pending" } });
+  fireEvent.change(search, { target: { value: " DJORDJE maric " } });
+  expect(screen.getByText("Lista čekanja · 2. mjesto").closest("li")).toHaveTextContent("Đorđe Marić");
+  expect(screen.getByText("Prikazano 1 od 5")).toBeVisible();
+  expect(screen.queryByText("Prvi na redu za slobodno mjesto")).toBeNull();
+  fireEvent.change(status, { target: { value: "approved" } });
+  expect(screen.getByText(/Nema prijava koje odgovaraju/)).toBeVisible();
+  fireEvent.click(screen.getByText("Poništi filtere"));
+  expect(search).toHaveValue("");
+  expect(status).toHaveValue("all");
+  expect(screen.getAllByRole("listitem")).toHaveLength(5);
+});
+
+it("finds an email and distinguishes unconfirmed delivery from withdrawn approval", async () => {
+  showRegistrations();
+  const status = await screen.findByRole("combobox");
+  fireEvent.change(status, { target: { value: "unconfirmed" } });
+  expect(screen.getByRole("listitem")).toHaveTextContent("Zora Babić");
+  fireEvent.change(status, { target: { value: "rejected" } });
+  expect(screen.getByRole("listitem")).toHaveTextContent("Odobrenje povučeno");
+  fireEvent.change(status, { target: { value: "approved" } });
+  fireEvent.change(screen.getByRole("searchbox"), { target: { value: "A2@EXAMPLE" } });
+  expect(screen.getByRole("listitem")).toHaveTextContent("Ana Šarić");
+  expect(api.update).not.toHaveBeenCalled();
+  expect(api.invoke).not.toHaveBeenCalled();
+});
+
+it("prints the full alphabetic approved list without contact details regardless of filters", async () => {
+  const print = vi.spyOn(window, "print").mockImplementation(() => {});
+  try {
+    showRegistrations();
+    fireEvent.change(await screen.findByRole("combobox"), { target: { value: "pending" } });
+    fireEvent.click(screen.getByRole("button", { name: "Štampaj sve odobrene (2)" }));
+    expect(print).toHaveBeenCalledOnce();
+    const sheet = screen.getByText("Odobreni učesnici (2)").closest("section")!;
+    expect(sheet).toHaveTextContent("17. april 2099. u 00:30 · Grahovo");
+    expect(sheet).not.toHaveTextContent(/@|Marić|Osoba/);
+    expect(within(sheet).getAllByRole("row", { hidden: true }).slice(1).map(row => row.textContent))
+      .toEqual(["1.Ana Šarić", "2.Zora Babić"]);
+  } finally {
+    print.mockRestore();
+  }
+});
+
+it("blocks printing an incomplete roster until the counts agree", async () => {
+  showRegistrations(3);
+  expect(await screen.findByRole("button", { name: /Štampaj/ })).toBeDisabled();
+  expect(screen.getByText(/Sačekajte osvježavanje/)).toBeVisible();
+  expect(screen.queryByText("Odobreni učesnici (2)")).toBeNull();
 });

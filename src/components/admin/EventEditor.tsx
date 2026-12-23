@@ -1,3 +1,6 @@
+import { toast } from "sonner";
+import { useClub } from "@/hooks/useClub";
+import { clubEnabled, localPreview } from "@/lib/club";
 import { useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -10,6 +13,7 @@ import type { ClubEvent } from "@/lib/events";
 
 export function EventEditor({ item, close }: { item?: ClubEvent; close: () => void }) {
   const client = useQueryClient();
+  const trails = useClub().filter(item=>item.kind==="trail");
   const [status, setStatus] = useState<EventFields["status"]>(item?.status ?? "draft");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -20,6 +24,7 @@ export function EventEditor({ item, close }: { item?: ClubEvent; close: () => vo
     const values = new FormData(e.currentTarget);
     const field = (key: string) => String(values.get(key) ?? "").trim();
     const event: EventFields = {
+      ...(clubEnabled && {trail_id:field("trail") || null}),
       title: field("title"), location: field("location"), description: field("description"),
       starts_local: field("start"), status, registration_open: values.has("open"),
       capacity: field("capacity") ? Number(field("capacity")) : null,
@@ -36,6 +41,11 @@ export function EventEditor({ item, close }: { item?: ClubEvent; close: () => vo
         : error.message.includes("events_valid_time") ? "Odaberite postojeće vrijeme nakon promjene sata."
         : "Događaj nije sačuvan. Provjerite podatke i pokušajte ponovo.");
       return;
+    }
+    if (!localPreview && clubEnabled && import.meta.env.VITE_VAPID_PUBLIC_KEY && item && status!=="draft" &&
+      (item.starts_local.slice(0,16)!==event.starts_local || item.location!==event.location || item.status!==status)) {
+      const result = await supabase.functions.invoke("notify-event-change",{body:{eventId:item.id}});
+      if (result.error || result.data?.state!=="sent") toast.warning("Izmjene su sačuvane. Slanje obavještenja svim pretplatnicima nije potvrđeno.");
     }
     await client.invalidateQueries({ queryKey: ["events"] });
     close();
@@ -63,6 +73,12 @@ export function EventEditor({ item, close }: { item?: ClubEvent; close: () => vo
             <label className="sm:col-span-2">Opis i upute za učesnike
               <Textarea className="mt-1 text-base sm:text-sm" name="description" maxLength={5000} defaultValue={item?.description} />
             </label>
+            {clubEnabled && <label className="sm:col-span-2">Planinarska staza
+              <select className="mt-1 h-11 w-full border bg-background px-2" name="trail" defaultValue={item?.trail_id ?? ""}>
+                <option value="">Bez povezane staze</option>
+                {item?.trail_id && !trails.some(t=>t.id===item.trail_id) && <option value={item.trail_id}>Zadrži postojeću stazu</option>}
+                {trails.map(t=><option value={t.id} key={t.id}>{t.title}</option>)}
+              </select></label>}
             <label>Status događaja
               <select className="mt-1 h-10 w-full border bg-background px-2" value={status} onChange={e => setStatus(e.target.value as EventFields["status"])}>
                 <option value="draft">Nacrt</option>

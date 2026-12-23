@@ -36,7 +36,13 @@ supabase functions deploy notify-contact-message
 npm run build
 ```
 
-Deploy the generated `dist` directory to any static hosting provider that supports SPA fallback routing. Configure the `VITE_SUPABASE_*` variables and `VITE_SITE_URL` in the host's build environment. The site URL is used to create the production sitemap.
+Deploy the generated `dist` directory with the routes in `vercel.json`. Serve the generated directory index for each public route and `404.html` for unknown paths. Configure the `VITE_SUPABASE_*` variables and set `VITE_SITE_URL` to the canonical origin in the host's build environment. Canonical links, social previews, JSON-LD, sitemap, robots and the descriptive `llms.txt` file use this origin.
+
+Run `npm run test:seo` after building to verify the generated HTML and sitemap offline. Rebuild after publishing, editing or removing activity posts to refresh static previews and the sitemap. Calendar entries remain in the live calendar. The admin, sign-in and 404 pages are excluded from indexing.
+
+## Gallery and village photos
+
+In the admin panel, use “Galerija” → “Dodaj slike” to upload one or more photos. Under “Slike sela”, select a village, add one new photo or choose an existing gallery upload and confirm with “Sačuvaj izbor”. Returning to the default image leaves the upload in the gallery. Village assignments apply by name on the village pages and map. “Otvori galeriju” opens editing and deletion controls.
 
 ## Gallery categories
 
@@ -47,6 +53,8 @@ The gallery classifies uploads from their captions, titles and descriptions. Pho
 Apply `20261221000100_events.sql` for the calendar on `/aktivnosti#kalendar`. In the admin dashboard, choose “Događaji” → “Novi događaj”. New events start as drafts. Select “Objavljeno” to publish. “Otkazano” keeps a cancellation notice in the calendar. All times are entered in the Europe/Sarajevo time zone. An empty capacity means unlimited places.
 
 Visitors submit their name and email through `register_for_event`. Each address gets one request per event. Only administrators can review the list, approve or reject individual requests, and remove personal data. Only approved registrations take a place. Closing submissions leaves existing requests available for review. Deleting an event permanently deletes its registrations.
+
+In “Događaji”, open “Prijave” or “Lista čekanja” to search by name or email and filter by decision or unconfirmed email delivery. Search runs in the browser and preserves waiting list positions. “Štampaj sve odobrene” prints the full alphabetical roster regardless of the current filters. The sheet includes the event time, meeting point and a blank attendance column. It omits email addresses and unapproved requests. Attendance marks stay on paper.
 
 ## Decision emails
 
@@ -76,3 +84,22 @@ The job checks every five minutes. It targets published events with approvals al
 ```sql
 select cron.unschedule('ognjiste-event-reminders');
 ```
+
+## Isolated development and content publishing
+
+Run `npm run dev:local` and open http://127.0.0.1:5183/login via the shield icon. Choose “Otvori lokalni panel” to simulate admin access in this tab. The regular site uses Supabase email and password sign-in and checks the admin or editor role before showing the panel. This loopback-only preview uses an in-memory PGlite database and the event and content migrations. Anyone with access to this local preview can edit its test data. Use fictitious registrations only. Restarting the local server clears the database. The saved trails, favorites and display preferences are stored in the browser. Normal `npm run dev` uses the configured Supabase project instead. Avoid using that command for isolated testing.
+
+The preview supports editing and publishing content, managing events, registration, cancellation, organizer approval and gallery uploads. Local photos and village assignments use temporary storage on the development server and are cleared on restart. It does not provide Supabase Auth, remote storage, contact submissions, analytics, role management or real message delivery. External map tiles, weather, fonts and linked media can still use the network. No example trails, donations or sponsors are seeded.
+
+Run `npm test` for UI and helper checks and `npm run test:db` for the isolated PostgreSQL checks. The latter uses simulated auth identities and runs without network credentials. The production build creates the offline worker after prerendering. Use a separate test environment with `npm run build` and `npm run preview` to check installation and offline use.
+
+### Publication settings
+
+- Before enabling the new shared features, apply the existing events and gallery migrations and then `20261222000200_club_content.sql` to the intended database. Enable `VITE_CLUB_CONTENT=true` at build time. The existing integration continues to work with the flag unset.
+- Under “Sadržaj sajta”, admins can add trails, guide entries, support projects, partners, reports, page sections and media. Only mark content as verified after reviewing its sources. A blank publication date publishes immediately when checked. Scheduled times use the editor device's time zone. The public query uses the database clock and refreshes every minute. Page sections supplement existing articles.
+- A club editor can manage all unpublished drafts, including deleting them. Only administrators can publish or schedule, grant this role or see the log. Use an existing Auth user UUID. The history includes changes to content, events, activities, gallery photos and editor assignments.
+- Link a published trail from the event editor. Administrators can assign uploaded gallery images to past events and set the order in the photo editor. Event pages show up to twelve linked photos in the calendar.
+- Save the original private cancellation code before leaving a registration. It is not sent by email. The code deletes that pending or approved registration before the event begins. Duplicate requests never reveal an existing code. Legacy registrations still require organizer assistance.
+- Optional Web Push requires `20261222000300_event_push.sql`, the `notify-event-change` function, HTTPS and server secrets `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` and `SITE_URL` (frontend origin with no trailing slash). Expose only the matching public key as `VITE_VAPID_PUBLIC_KEY` in the frontend. Admin changes to the time, location or published status trigger an attempt from the editor. Delivery requires opt-in for each event and a supported push provider. There is no scheduled retry. Resend email configuration remains separate.
+- The public trail map, file picker and shortcuts appear only once an administrator publishes a verified trail. Online, withdrawn trails are hidden. Offline, a previously saved published trail can still be opened under “Planine”. Private imports alone never enable the section. GPX import accepts tracks or routes up to 4 MB and 25,000 points. Segment gaps are excluded from distance and elevation totals. Exported GPX contains only coordinates and heights. The map background needs internet. Saved copies may outlive changed or withdrawn routes. Check current conditions with the organizer.
+- Donation projects display manually entered amounts in KM, instructions and an optional external HTTPS link. This site does not process payments. Provide direct HTTPS media links for video and cylindrical panoramic images. The appearance menu supports four language options. Some original articles and forms remain in their source language.

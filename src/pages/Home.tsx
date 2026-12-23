@@ -1,24 +1,23 @@
+import { usePublishedTrails } from "@/hooks/useClub";
+import { RegionStats } from "@/components/RegionStats";
+import { useLanguage } from "@/lib/language";
 import { Weather } from "@/components/Weather";
 import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
 import { ArrowRight, Mountain, Trees, Camera } from "lucide-react";
 import { Layout } from "@/components/layout/Layout";
 import { HeroButton } from "@/components/ui/HeroButton";
-import { FAQ_SCHEMA, LOCAL_FAQ, ORGANIZATION_SCHEMA, WEBSITE_SCHEMA, useSEO } from "@/lib/seo";
+import { LOCAL_FAQ, useSEO } from "@/lib/seo";
+import { pageMetadata } from "@/lib/pageMetadata";
 import heroImage from "@/assets/hero-mountains.jpg";
 import { BundledImage } from "@/components/ui/BundledImage";
 import { LatestActivities } from "@/components/LatestActivities";
 import type { ActivitySnapshot } from "@/hooks/useActivities";
 
 export default function Home({ initialData }: { initialData?: ActivitySnapshot }) {
-  useSEO({
-    title: "Ognjište Bosansko Grahovo — priroda i baština",
-    description:
-      "Otkrijte prirodne ljepote Bosanskog Grahova, Šatorsko jezero, planine Dinaru i Šator i bogatu kulturnu baštinu kraja.",
-    path: "/",
-    jsonLdId: "ld-localbusiness-home",
-    jsonLd: { "@context": "https://schema.org", "@graph": [ORGANIZATION_SCHEMA, WEBSITE_SCHEMA, FAQ_SCHEMA] },
-  });
+  const { t } = useLanguage();
+  const hasTrails = usePublishedTrails().length > 0;
+  useSEO(pageMetadata("/"));
 
   return (
     <Layout>
@@ -48,7 +47,7 @@ export default function Home({ initialData }: { initialData?: ActivitySnapshot }
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.8, delay: 0.2 }}
           >
-            <h1 className="font-serif text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold text-primary-foreground mb-6 leading-tight max-w-5xl mx-auto text-center [text-wrap:balance]">
+            <h1 className="font-serif text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold text-white mb-6 leading-tight max-w-5xl mx-auto text-center [text-wrap:balance]">
               Planinarsko Ekološko Društvo{" "}
               <span className="block mt-2">&quot;Ognjište Bosansko Grahovo&quot;</span>
             </h1>
@@ -58,9 +57,9 @@ export default function Home({ initialData }: { initialData?: ActivitySnapshot }
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.8, delay: 0.4 }}
-            className="text-xl md:text-2xl text-primary-foreground/90 mb-10 max-w-2xl mx-auto font-light"
+            className="text-xl md:text-2xl text-white/90 mb-10 max-w-2xl mx-auto font-light"
           >
-            Povratak prirodi i korijenima.
+            {t("Povratak prirodi i korijenima.","Back to nature and our roots.","Zurück zur Natur und unseren Wurzeln.")}
           </motion.p>
 
           <motion.div
@@ -69,7 +68,7 @@ export default function Home({ initialData }: { initialData?: ActivitySnapshot }
             transition={{ duration: 0.8, delay: 0.6 }}
           >
             <HeroButton to="/galerija">
-              Istraži ljepote
+              {t("Istraži ljepote","Explore the gallery","Galerie entdecken")}
               <ArrowRight className="inline-block ml-2 h-5 w-5" />
             </HeroButton>
           </motion.div>
@@ -92,6 +91,13 @@ export default function Home({ initialData }: { initialData?: ActivitySnapshot }
         </motion.div>
       </section>
 
+      <nav aria-label="Istraži kraj" className="container mx-auto flex flex-wrap justify-center gap-x-8 gap-y-2 px-4 py-5 text-sm font-semibold text-forest">
+        {hasTrails && (
+          <Link className="py-2 hover:underline" to="/planine#staze">{t("Planinarske staze","Hiking trails","Wanderwege")}</Link>
+        )}
+        <Link className="py-2 hover:underline" to="/grad-i-sela#vodic">{t("Turistički vodič","Visitor guide","Reiseführer")}</Link>
+        <Link className="py-2 hover:underline" to="/o-nama#podrska">{t("Podržite Ognjište","Support Ognjište","Ognjište unterstützen")}</Link>
+      </nav>
       <Weather />
 
       {/* Features Section */}
@@ -105,10 +111,10 @@ export default function Home({ initialData }: { initialData?: ActivitySnapshot }
             className="text-center mb-16"
           >
             <h2 className="font-serif text-3xl md:text-4xl font-semibold text-foreground mb-4">
-              Otkrijte naš kraj
+              {t("Otkrijte naš kraj","Explore the region","Unsere Region entdecken")}
             </h2>
             <p className="text-muted-foreground max-w-2xl mx-auto">
-              Bosansko Grahovo je mjesto gdje se priroda, tradicija i gostoljubivost susreću u savršenom skladu.
+              {t("Bosansko Grahovo je mjesto gdje se priroda, tradicija i gostoljubivost susreću u savršenom skladu.","Explore the landscapes, traditions and hospitality of Bosansko Grahovo.","Entdecken Sie die Natur, Traditionen und Gastfreundschaft von Bosansko Grahovo.")}
             </p>
           </motion.div>
 
@@ -116,19 +122,19 @@ export default function Home({ initialData }: { initialData?: ActivitySnapshot }
             {[
               {
                 icon: Mountain,
-                title: "Planine",
+                title: t("Planine","Mountains","Berge"),
                 description: "Dinara i Šator nude nezaboravno planinarenje i poglede koji oduzimaju dah.",
                 link: "/planine"
               },
               {
                 icon: Trees,
-                title: "Priroda",
+                title: t("Priroda","Nature","Natur"),
                 description: "Netaknute šume, zelene doline i kristalno čisti potoci.",
                 link: "/grad-i-sela"
               },
               {
                 icon: Camera,
-                title: "Galerija",
+                title: t("Galerija","Gallery","Galerie"),
                 description: "Pogledajte ljepote našeg kraja kroz fotografije naših posjetitelja.",
                 link: "/galerija"
               }
@@ -160,18 +166,19 @@ export default function Home({ initialData }: { initialData?: ActivitySnapshot }
         </div>
       </section>
 
+      <RegionStats/>
       <LatestActivities initialData={initialData} />
 
       <section className="section-padding bg-cream" aria-labelledby="local-faq-title">
         <div className="container mx-auto max-w-4xl px-4">
           <h2 id="local-faq-title" className="scroll-mt-24 mb-8 text-center font-serif text-3xl font-semibold text-foreground md:text-4xl">
-            Česta pitanja o Bosanskom Grahovu
+            {t("Česta pitanja o Bosanskom Grahovu","Frequently asked questions","Häufige Fragen")}
           </h2>
           <div className="space-y-4">
             {LOCAL_FAQ.map(({ question, answer }) => (
               <details key={question} className="rounded-lg border border-border bg-background p-5">
-                <summary className="cursor-pointer font-semibold text-foreground">{question}</summary>
-                <p className="mt-3 leading-relaxed text-muted-foreground">{answer}</p>
+                <summary className="cursor-pointer font-semibold text-foreground">{t(question)}</summary>
+                <p className="mt-3 leading-relaxed text-muted-foreground">{t(answer)}</p>
               </details>
             ))}
           </div>
@@ -188,13 +195,13 @@ export default function Home({ initialData }: { initialData?: ActivitySnapshot }
             transition={{ duration: 0.6 }}
           >
             <h2 className="font-serif text-3xl md:text-4xl font-semibold mb-6">
-              Imate pitanje?
+              {t("Imate pitanje?","Have a question?","Haben Sie Fragen?")}
             </h2>
             <p className="text-primary-foreground/80 mb-8 max-w-xl mx-auto">
               Kontaktirajte nas i saznajte više o našem kraju i mogućnostima za posjet.
             </p>
             <HeroButton to="/o-nama#kontakt" variant="outline">
-              Kontaktirajte nas
+              {t("Kontaktirajte nas","Contact us","Kontakt")}
             </HeroButton>
           </motion.div>
         </div>

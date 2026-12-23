@@ -1,3 +1,4 @@
+import { ClubProvider } from "@/components/ClubProvider";
 import { lazy, Suspense, useEffect } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
@@ -44,6 +45,7 @@ const App = () => (
         <Toaster />
         <Sonner />
         <BrowserRouter>
+          <ClubProvider>
           <PageViewTracker />
           <ScrollOnNavigation />
           <Routes>
@@ -64,6 +66,7 @@ const App = () => (
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
           </Routes>
+          </ClubProvider>
         </BrowserRouter>
       </AuthProvider>
     </TooltipProvider>

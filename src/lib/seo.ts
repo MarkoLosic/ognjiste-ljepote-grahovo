@@ -1,17 +1,18 @@
 import { useEffect } from "react";
 
-const SITE_URL = (import.meta.env.VITE_SITE_URL || "https://www.ognjistebosanskograhovo.com").replace(/\/$/, "");
+const SITE_URL = (import.meta.env.VITE_SITE_URL || "https://www.ognjistebosanskograhovo.com").trim().replace(/\/+$/, "");
 const DEFAULT_IMAGE =
   `${SITE_URL}/og-image.jpg`;
 
-type SEOOptions = {
+export type SEOOptions = {
+  noIndex?: boolean;
+  published?: string;
   title: string;
   description: string;
   path: string;
   image?: string;
   type?: string;
   jsonLd?: Record<string, unknown> | Record<string, unknown>[];
-  jsonLdId?: string;
 };
 
 function setMeta(selector: string, attr: string, value: string) {
@@ -44,7 +45,12 @@ export function useSEO(opts: SEOOptions) {
 
     document.title = opts.title;
     setMeta('meta[name="description"]', "content", opts.description);
-    setCanonical(url);
+    setMeta('meta[name="robots"]', "content", opts.noIndex ? "noindex" : "index, follow, max-image-preview:large");
+    if (opts.noIndex) document.head.querySelector('link[rel="canonical"]')?.remove();
+    else setCanonical(url);
+
+    if (opts.published) setMeta('meta[property="article:published_time"]', "content", opts.published);
+    else document.head.querySelector('meta[property="article:published_time"]')?.remove();
 
     setMeta('meta[property="og:title"]', "content", opts.title);
     setMeta('meta[property="og:description"]', "content", opts.description);
@@ -57,7 +63,7 @@ export function useSEO(opts: SEOOptions) {
     setMeta('meta[name="twitter:description"]', "content", opts.description);
     setMeta('meta[name="twitter:image"]', "content", image);
 
-    const scriptId = opts.jsonLdId ?? "ld-page";
+    const scriptId = "ld-page";
     const existing = document.head.querySelector(`script#${scriptId}`);
     if (existing) existing.remove();
     if (jsonLd) {
@@ -71,7 +77,7 @@ export function useSEO(opts: SEOOptions) {
     return () => {
       document.head.querySelector(`script#${scriptId}`)?.remove();
     };
-  }, [opts.title, opts.description, opts.path, opts.image, opts.type, opts.jsonLdId, jsonLd]);
+  }, [opts.title, opts.description, opts.path, opts.image, opts.type, opts.published, opts.noIndex, jsonLd]);
 }
 
 export const SITE_BASE_URL = SITE_URL;
@@ -86,6 +92,7 @@ export const ORGANIZATION_SCHEMA = {
   email: "ognjistebosanskograhovo@gmail.com",
   telephone: "+38765321321",
   image: `${SITE_URL}/og-image.jpg`,
+  logo: `${SITE_URL}/icon-512.png`,
   address: {
     "@type": "PostalAddress",
     streetAddress: "Maršala Tita bb",
@@ -130,11 +137,21 @@ export const LOCAL_FAQ = [
     question: "Čime se bavi Planinarsko Ekološko Društvo Ognjište?",
     answer: "Društvo okuplja ljubitelje planinarenja i prirode i promoviše prirodnu i kulturnu baštinu Bosanskog Grahova.",
   },
+  {
+    question: "Gdje mogu vidjeti najavljene izlete i kako se prijavljujem?",
+    answer: "Kalendar je na stranici „Aktivnosti“. Kad su prijave otvorene, uz događaj se prikazuje obrazac za ime i e-mail. Učešće potvrđuje organizator.",
+  },
+  {
+    question: "Kako mogu kontaktirati društvo Ognjište Bosansko Grahovo?",
+    answer: "Pišite na ognjistebosanskograhovo@gmail.com ili pozovite +387 65 321 321. Kontakt obrazac nalazi se na stranici „O nama“.",
+  },
 ];
 
 export const FAQ_SCHEMA = {
   "@context": "https://schema.org",
   "@type": "FAQPage",
+  "@id": SITE_URL + "/#local-faq-title",
+  isPartOf: { "@id": SITE_URL + "/#webpage" },
   mainEntity: LOCAL_FAQ.map(({ question, answer }) => ({
     "@type": "Question",
     name: question,

@@ -1,3 +1,4 @@
+import { useLanguage } from "@/lib/language";
 import { EventCalendar } from "@/components/EventCalendar";
 import { useState } from "react";
 import { motion } from "framer-motion";
@@ -6,6 +7,7 @@ import { Layout } from "@/components/layout/Layout";
 import { Calendar, Loader2, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useSEO } from "@/lib/seo";
+import { pageMetadata } from "@/lib/pageMetadata";
 import { formatActivityDate, ITEMS_PER_PAGE, useActivities, type ActivitySnapshot } from "@/hooks/useActivities";
 
 export default function Aktivnosti({ initialData }: { initialData?: ActivitySnapshot }) {
@@ -15,21 +17,8 @@ export default function Aktivnosti({ initialData }: { initialData?: ActivitySnap
   const totalCount = data?.count ?? 0;
   const totalPages = Math.ceil(totalCount / ITEMS_PER_PAGE);
 
-  useSEO({
-    title: "Aktivnosti — Ognjište Bosansko Grahovo",
-    description:
-      "Pratite aktivnosti, događaje i akcije Planinarsko Ekološkog Društva Ognjište Bosansko Grahovo u zajednici.",
-    path: "/aktivnosti",
-    jsonLdId: "ld-aktivnosti",
-    jsonLd: activities.map((a) => ({
-      "@context": "https://schema.org",
-      "@type": "Article",
-      headline: a.title,
-      datePublished: a.created_at,
-      image: a.image_url,
-      description: a.description ?? undefined,
-    })),
-  });
+  const { t } = useLanguage();
+  useSEO(pageMetadata("/aktivnosti", activities));
 
   const goToPage = (page: number) => {
     setCurrentPage(page);
@@ -82,7 +71,7 @@ export default function Aktivnosti({ initialData }: { initialData?: ActivitySnap
             transition={{ duration: 0.6 }}
             className="text-4xl md:text-5xl lg:text-6xl font-serif font-bold text-foreground mb-6"
           >
-            Aktivnosti u Bosanskom Grahovu
+            {t("Aktivnosti u Bosanskom Grahovu","Activities in Bosansko Grahovo","Aktivitäten in Bosansko Grahovo")}
           </motion.h1>
           <motion.p
             initial={{ opacity: 0, y: 20 }}
@@ -90,7 +79,7 @@ export default function Aktivnosti({ initialData }: { initialData?: ActivitySnap
             transition={{ duration: 0.6, delay: 0.1 }}
             className="text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto"
           >
-            Pratite naše aktivnosti i događaje u zajednici
+            {t("Pratite naše aktivnosti i događaje u zajednici","Follow our outings and community events","Unsere Ausflüge und Veranstaltungen")}
           </motion.p>
         </div>
       </section>
@@ -100,7 +89,7 @@ export default function Aktivnosti({ initialData }: { initialData?: ActivitySnap
       {/* Activities Section */}
       <section className="py-16 md:py-24">
         <div className="container mx-auto max-w-6xl px-4 sm:px-6">
-          <h2 className="mb-6 font-serif text-3xl font-semibold md:text-4xl">Objave društva</h2>
+          <h2 className="mb-6 font-serif text-3xl font-semibold md:text-4xl">{t("Objave društva","Club news","Vereinsnachrichten")}</h2>
           {isError && (
             <div role="alert" className="mb-8 space-y-4 text-center">
               <p>Nije moguće učitati aktivnosti. Provjerite internet vezu.</p>
@@ -119,7 +108,7 @@ export default function Aktivnosti({ initialData }: { initialData?: ActivitySnap
               className="py-2"
             >
               <p className="text-muted-foreground text-lg">
-                Trenutno nema objavljenih aktivnosti.
+                {t("Društvo još nema objava.","No club news yet.","Noch keine Vereinsnachrichten.")}
               </p>
             </motion.div>
           ) : (

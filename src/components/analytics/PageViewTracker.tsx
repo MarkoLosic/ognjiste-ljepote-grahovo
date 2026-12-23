@@ -1,3 +1,4 @@
+import { localPreview } from "@/lib/club";
 import { useEffect } from "react";
 import { useLocation } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -21,7 +22,7 @@ export function PageViewTracker() {
   const location = useLocation();
 
   useEffect(() => {
-    if (location.pathname.startsWith("/admin") || location.pathname === "/login") return;
+    if (localPreview || !navigator.onLine || location.pathname.startsWith("/admin") || location.pathname === "/login") return;
     const sessionId = getSessionId();
     if (!sessionId) return;
     let referrerOrigin: string | null = null;

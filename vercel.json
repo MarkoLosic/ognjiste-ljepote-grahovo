@@ -12,6 +12,7 @@
     { "source": "/aktivnosti", "destination": "/aktivnosti/index.html" },
     { "source": "/aktivnosti/:activityId", "destination": "/aktivnosti/:activityId/index.html" },
     { "source": "/o-nama", "destination": "/o-nama/index.html" },
-    { "source": "/(.*)", "destination": "/index.html" }
+    { "source": "/login", "destination": "/login/index.html" },
+    { "source": "/admin", "destination": "/admin/index.html" }
   ]
 }

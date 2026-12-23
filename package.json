@@ -5,7 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "node scripts/generate-sitemap.mjs && vite build && node scripts/prerender-pages.mjs",
+    "dev:local": "node scripts/local.mjs",
+    "test:seo": "node scripts/check-seo.mjs",
+    "test:db": "node scripts/check-club.mjs",
+    "build": "vite build && node scripts/prerender-pages.mjs && node scripts/build-offline.mjs",
     "build:dev": "vite build --mode development",
     "images": "node scripts/optimize-images.mjs",
     "lint": "eslint .",
@@ -68,6 +71,7 @@
     "zod": "^3.25.76"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
     "@eslint/js": "^9.32.0",
     "@tailwindcss/typography": "^0.5.16",
     "@testing-library/jest-dom": "^6.6.0",

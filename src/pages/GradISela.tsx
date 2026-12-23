@@ -1,21 +1,22 @@
+import { useLanguage } from "@/lib/language";
+import { Guide } from "@/components/ClubSections";
 import { ShareButton } from "@/components/ShareButton";
 import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import { Layout } from "@/components/layout/Layout";
 import { useSEO } from "@/lib/seo";
+import { pageMetadata } from "@/lib/pageMetadata";
 import { BundledImage } from "@/components/ui/BundledImage";
 import { detailedVillages, simpleVillages } from "@/data/featuredVillages";
+import { useVillageImages } from "@/hooks/useVillageImages";
 import { PlaceExplorer } from "@/components/map/PlaceExplorer";
 import { placeSlug } from "@/lib/placeSearch";
 
 export default function GradISela() {
-  useSEO({
-    title: "Grad i sela Bosanskog Grahova — istorija i ljepote",
-    description:
-      "Istražite Bosansko Grahovo i okolna sela: Resanovci, Preodac, Peći, Obljaj, Stožišta, Uništa, Crni Lug i Korita — istorija, priroda i tradicija.",
-    path: "/grad-i-sela",
-  });
+  const { t } = useLanguage();
+  const images = useVillageImages();
+  useSEO(pageMetadata("/grad-i-sela"));
   return <Layout>
       {/* Header */}
       <section className="pt-10 pb-8 md:pt-14 md:pb-10 bg-cream">
@@ -30,16 +31,17 @@ export default function GradISela() {
           duration: 0.6
         }} className="text-center max-w-3xl mx-auto">
             <h1 className="font-serif text-4xl md:text-5xl font-bold text-foreground mb-6">
-              Grad i sela Bosanskog Grahova
+              {t("Grad i sela Bosanskog Grahova","Bosansko Grahovo and its villages","Bosansko Grahovo und seine Dörfer")}
             </h1>
             <p className="text-muted-foreground text-lg leading-relaxed">
-              Istražite bogatu istoriju i autentičnu atmosferu Bosanskog Grahova i okolnih sela koja čuvaju tradiciju naših predaka.
+              {t("Istražite bogatu istoriju i autentičnu atmosferu Bosanskog Grahova i okolnih sela koja čuvaju tradiciju naših predaka.","Explore the history and traditions of Bosansko Grahovo and the surrounding villages.","Erkunden Sie die Geschichte und Traditionen von Bosansko Grahovo und den umliegenden Dörfern.")}
             </p>
           </motion.div>
         </div>
       </section>
 
-      <PlaceExplorer />
+      <PlaceExplorer images={images} />
+      <Guide />
 
       {/* Town Center Section */}
       <section id="grad" className="section-padding scroll-mt-20">
@@ -142,7 +144,7 @@ export default function GradISela() {
               duration: 0.6,
               delay: 0.2
             }} className={`relative ${village.reverse ? "md:col-start-1 md:row-start-1" : ""}`}>
-                  <BundledImage src={village.image} alt={`Selo ${village.name}`} sizes="(min-width: 768px) 50vw, 100vw" loading="lazy" decoding="async" className="rounded-lg shadow-lg w-full h-[350px] md:h-[400px] object-cover" />
+                  <BundledImage src={images[village.name] ?? village.image} alt={`Selo ${village.name}`} sizes="(min-width: 768px) 50vw, 100vw" loading="lazy" decoding="async" className="rounded-lg shadow-lg w-full h-[350px] md:h-[400px] object-cover" />
                   <div className={`absolute -bottom-4 ${village.reverse ? "-right-4" : "-left-4"} w-20 h-20 bg-accent/30 rounded-lg -z-10`} />
                 </motion.div>
               </motion.div>)}
@@ -187,7 +189,7 @@ export default function GradISela() {
           }}>
                 <Link to={"/ostala-sela#" + placeSlug(village.name)} className="card-nature group block h-full hover:shadow-xl transition-shadow">
                   <div className="relative h-48 overflow-hidden">
-                    <BundledImage src={village.image} alt={`Selo ${village.name}`} sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" loading="lazy" decoding="async" className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
+                    <BundledImage src={images[village.name] ?? village.image} alt={`Selo ${village.name}`} sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" loading="lazy" decoding="async" className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
                   </div>
                   <div className="p-5">
                     <h3 className="font-serif text-xl font-semibold text-foreground mb-2">

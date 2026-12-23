@@ -1,29 +1,28 @@
 import { SiteSearch } from "./SiteSearch";
 import { useCallback, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { Menu, X, User, LogOut, Settings } from "lucide-react";
+import { Menu, X, ShieldCheck, LogOut } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/AuthContext";
-import { useAdmin } from "@/hooks/useAdmin";
+import { usePanelAccess } from "@/hooks/useAdmin";
 import logo from "@/assets/logo-small.png";
 
-const navLinks = [
-  { href: "/", label: "Početna" },
-  { href: "/grad-i-sela", label: "Grad i sela" },
-  { href: "/planine", label: "Planine" },
-  { href: "/galerija", label: "Galerija" },
-  { href: "/aktivnosti", label: "Aktivnosti" },
-  { href: "/o-nama", label: "O nama" },
-];
+import { navigation, useLanguage } from "@/lib/language";
+import { Preferences } from "./Preferences";
 
 export function Navbar() {
+  const {t} = useLanguage();
+  const navLinks = navigation.map(link=>({...link,label:t(link.label,link.en,link.de)}));
   const [isOpen, setIsOpen] = useState(false);
   const closeMenu = useCallback(() => setIsOpen(false), []);
   const location = useLocation();
   const activePath = location.pathname.replace(/\/+$/, "") || "/";
-  const { user, signOut } = useAuth();
-  const { isAdmin } = useAdmin();
+  const { signOut } = useAuth();
+  const { canOpen, signedIn, loading } = usePanelAccess();
+  const adminLabel = canOpen ? t("Admin panel", "Admin panel", "Verwaltung") : t("Admin prijava", "Admin login", "Admin-Anmeldung");
+  const logoutLabel = t("Odjavi se", "Sign out", "Abmelden");
+  const adminPath = canOpen ? "/admin" : "/login";
 
   return (
     <nav className="fixed top-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-md border-b border-border/50">
@@ -36,18 +35,18 @@ export function Navbar() {
               alt={'Planinarsko Ekološko Društvo "Ognjište Bosansko Grahovo"'} 
               width={167}
               height={160}
-              className="h-12 md:h-16 w-auto transition-transform group-hover:scale-105"
+              className="h-12 md:h-16 w-auto dark:brightness-0 dark:invert transition-transform group-hover:scale-105"
             />
           </Link>
 
           {/* Desktop Navigation */}
-          <div className="ml-auto hidden md:flex items-center lg:gap-1">
+          <div className="ml-auto hidden lg:flex items-center lg:gap-1">
             {navLinks.map((link) => (
               <Link
                 key={link.href}
                 to={link.href}
                 className={cn(
-                  "px-2 lg:px-4 py-2 rounded-md text-sm font-medium transition-colors",
+                  "px-2 xl:px-4 py-2 rounded-md text-sm font-medium transition-colors",
                   activePath === link.href
                     ? "text-primary bg-primary/10"
                     : "text-muted-foreground hover:text-foreground hover:bg-muted"
@@ -56,52 +55,42 @@ export function Navbar() {
                 {link.label}
               </Link>
             ))}
-            
-            {/* Admin Dashboard Link */}
-            {user && isAdmin && (
-              <Link
-                to="/admin"
-                aria-label="Admin Dashboard"
-                className={cn(
-                  "ml-2 p-2 rounded-md transition-colors",
-                  activePath === "/admin"
-                    ? "text-primary bg-primary/10"
-                    : "text-muted-foreground hover:text-foreground hover:bg-muted"
-                )}
-                title="Admin Dashboard"
-              >
-                <Settings className="h-5 w-5" />
-              </Link>
-            )}
-            
-            {/* Admin Login/Logout Icon */}
-            {user ? (
-              <button
-                onClick={() => signOut()}
-                aria-label="Odjavi se"
-                className="ml-1 p-2 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
-                title="Odjavi se"
-              >
-                <LogOut className="h-5 w-5" />
-              </button>
-            ) : (
-              <Link
-                to="/login"
-                aria-label="Admin prijava"
-                className="ml-2 p-2 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
-                title="Admin prijava"
-              >
-                <User className="h-5 w-5" />
-              </Link>
-            )}
           </div>
 
-          <div className="ml-auto md:ml-1 flex items-center">
+          <div className="ml-auto lg:ml-1 flex items-center">
+            <Preferences />
             <SiteSearch closeMenu={closeMenu} />
+            {!loading && (canOpen || !signedIn) && (
+              <Link
+                to={adminPath}
+                onClick={closeMenu}
+                title={adminLabel}
+                aria-label={adminLabel}
+                aria-current={activePath === adminPath ? "page" : undefined}
+                className={cn(
+                  "inline-flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-md px-2 text-sm font-medium text-primary transition-colors hover:bg-primary/10",
+                  activePath === adminPath && "bg-primary/10"
+                )}
+              >
+                <ShieldCheck aria-hidden="true" size={21} />
+                <span className="hidden sm:inline">{t("Admin")}</span>
+              </Link>
+            )}
+            {signedIn && (
+              <button
+                type="button"
+                onClick={() => { closeMenu(); void signOut(); }}
+                title={logoutLabel}
+                aria-label={logoutLabel}
+                className="inline-flex h-11 w-11 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+              >
+                <LogOut aria-hidden="true" size={20} />
+              </button>
+            )}
             {/* Mobile Menu Button */}
             <button
               onClick={() => setIsOpen(!isOpen)}
-              className="md:hidden p-2 rounded-md text-foreground hover:bg-muted transition-colors"
+              className="lg:hidden p-2 rounded-md text-foreground hover:bg-muted transition-colors"
               aria-expanded={isOpen}
               aria-label={isOpen ? "Zatvori meni" : "Otvori meni"}
             >
@@ -118,7 +107,7 @@ export function Navbar() {
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: "auto" }}
             exit={{ opacity: 0, height: 0 }}
-            className="md:hidden bg-background border-b border-border"
+            className="lg:hidden bg-background border-b border-border"
           >
             <div className="container mx-auto px-4 py-4 space-y-1 max-h-[calc(100dvh-4rem)] overflow-y-auto">
               {navLinks.map((link) => (
@@ -136,46 +125,6 @@ export function Navbar() {
                   {link.label}
                 </Link>
               ))}
-              
-              {/* Mobile Admin Dashboard Link */}
-              {user && isAdmin && (
-                <Link
-                  to="/admin"
-                  onClick={() => setIsOpen(false)}
-                  className={cn(
-                    "flex items-center gap-2 px-4 py-3 rounded-md text-base font-medium transition-colors",
-                    activePath === "/admin"
-                      ? "text-primary bg-primary/10"
-                      : "text-muted-foreground hover:text-foreground hover:bg-muted"
-                  )}
-                >
-                  <Settings className="h-5 w-5" />
-                  Admin Dashboard
-                </Link>
-              )}
-              
-              {/* Mobile Admin Login/Logout */}
-              {user ? (
-                <button
-                  onClick={() => {
-                    signOut();
-                    setIsOpen(false);
-                  }}
-                  className="flex items-center gap-2 w-full px-4 py-3 rounded-md text-base font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
-                >
-                  <LogOut className="h-5 w-5" />
-                  Odjavi se
-                </button>
-              ) : (
-                <Link
-                  to="/login"
-                  onClick={() => setIsOpen(false)}
-                  className="flex items-center gap-2 px-4 py-3 rounded-md text-base font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
-                >
-                  <User className="h-5 w-5" />
-                  Admin prijava
-                </Link>
-              )}
             </div>
           </motion.div>
         )}

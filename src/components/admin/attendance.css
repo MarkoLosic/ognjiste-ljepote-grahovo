@@ -1,0 +1,20 @@
+@media print {
+  body:has(> .attendance-sheet) > :not(.attendance-sheet) {
+    display: none !important;
+  }
+
+  body:has(> .attendance-sheet) {
+    overflow: visible !important;
+    margin: 0 !important;
+    background: white;
+  }
+
+  .attendance-sheet tr {
+    break-inside: avoid;
+  }
+
+  .attendance-sheet :is(th, td) {
+    border: 1px solid #777;
+    padding: 6pt;
+  }
+}

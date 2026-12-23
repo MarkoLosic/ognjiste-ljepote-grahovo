@@ -1,31 +1,19 @@
+import { useLanguage } from "@/lib/language";
+import { TrailExplorer } from "@/components/TrailExplorer";
 import { ShareButton } from "@/components/ShareButton";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Compass, TrendingUp, Sun, Wind } from "lucide-react";
 import { Layout } from "@/components/layout/Layout";
 import { useSEO } from "@/lib/seo";
+import { pageMetadata } from "@/lib/pageMetadata";
 import { BundledImage } from "@/components/ui/BundledImage";
 import { mountains } from "@/data/mountains";
 import { placeSlug } from "@/lib/placeSearch";
 
-// Used by the prerender script for JSON-LD.
-// eslint-disable-next-line react-refresh/only-export-components
-export { mountains };
-
 export default function Planine() {
-  useSEO({
-    title: "Planine Bosanskog Grahova — Dinara, Šator, Uilica",
-    description:
-      "Vodič kroz planine grahovskog kraja: Dinara, Šator, Uilica, Jadovnik i Staretina — visine, opisi, znamenitosti i savjeti za posjet.",
-    path: "/planine",
-    jsonLdId: "ld-planine",
-    jsonLd: mountains.map((m) => ({
-      "@context": "https://schema.org",
-      "@type": "TouristAttraction",
-      name: m.name,
-      description: m.description.slice(0, 200),
-    })),
-  });
+  const { t } = useLanguage();
+  useSEO(pageMetadata("/planine"));
   return (
     <Layout>
       {/* Header */}
@@ -38,18 +26,19 @@ export default function Planine() {
             className="text-center max-w-3xl mx-auto"
           >
             <h1 className="font-serif text-4xl md:text-5xl font-bold text-foreground mb-6">
-              Planine Bosanskog Grahova
+              {t("Planine Bosanskog Grahova","Mountains of Bosansko Grahovo","Berge von Bosansko Grahovo")}
             </h1>
             <p className="text-muted-foreground text-lg leading-relaxed">
-              Dinara i Šator - veličanstvene planine koje okružuju Bosansko Grahovo i nude 
-              nezaboravna iskustva za ljubitelje prirode i planinare.
+              {t("Upoznajte vrhove grahovskog kraja između Dinare i Šatora.","Explore the peaks around Bosansko Grahovo, between Dinara and Šator.","Entdecken Sie die Gipfel rund um Bosansko Grahovo zwischen Dinara und Šator.")}
             </p>
             <Link to="/#vrijeme" className="mt-5 inline-flex items-center gap-2 text-forest font-medium hover:underline">
-              <Sun size={18} /> Pogledaj vremensku prognozu
+              <Sun size={18} /> {t("Pogledaj vremensku prognozu","Check the weather","Wettervorhersage")}
             </Link>
           </motion.div>
         </div>
       </section>
+
+      <TrailExplorer />
 
       {/* Mountains Sections */}
       {mountains.map((mountain, index) => (
@@ -77,13 +66,13 @@ export default function Planine() {
                   {mountain.name}
                 </h2>
                 <p className="text-muted-foreground leading-relaxed mb-6">
-                  {mountain.description}
+                  {t(mountain.description)}
                 </p>
                 <div className="grid grid-cols-2 gap-4">
                   {mountain.highlights.map((highlight) => (
                     <div key={highlight} className="flex items-center gap-2 text-sm text-foreground">
                       <div className="w-2 h-2 rounded-full bg-primary" />
-                      {highlight}
+                      {t(highlight)}
                     </div>
                   ))}
                 </div>

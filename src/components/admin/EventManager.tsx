@@ -47,6 +47,11 @@ export function EventManager() {
         <Button onClick={() => setEditor("new")} disabled={!events.data}><Plus />Novi događaj</Button>
       </CardHeader>
       <CardContent>
+        {!!events.data?.length && <p className="mb-3 border-b pb-3 text-sm">
+          Događaji · {events.data.length} · Objavljeno {events.data.filter(e=>e.status==="published").length}
+          {" · Čeka odluku "}{events.data.reduce((sum,e)=>sum+(e.pending[0]?.count ?? 0),0)}
+          {" · Odobrene prijave "}{events.data.reduce((sum,e)=>sum+e.approved_count,0)}
+        </p>}
         {events.isPending && <p role="status">Učitavanje događaja…</p>}
         {events.isError && <p role="alert">
           {missingEvents(events.error) ? "Potrebno je primijeniti migraciju za događaje." : "Događaji trenutno nisu dostupni."}{" "}
