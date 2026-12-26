@@ -1,7 +1,10 @@
 // Exercise the generated HTML without running any client-side JavaScript or network calls.
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { JSDOM } from "jsdom";
+import { JSDOM, VirtualConsole } from "jsdom";
+
+// jsdom cannot parse current CSS. Its messages about the inlined styles are not problems of the page.
+const virtualConsole = new VirtualConsole();
 
 const read = name => readFile("dist/" + name, "utf8");
 const sitemap = new JSDOM(await read("sitemap.xml"), { contentType: "text/xml" });
@@ -26,7 +29,7 @@ const titles = new Set();
 for (const url of urls) {
   const path = url.pathname;
   assert.equal(url.origin, base);
-  const dom = new JSDOM(await read(path.slice(1) + (path === "/" ? "" : "/") + "index.html"));
+  const dom = new JSDOM(await read(path.slice(1) + (path === "/" ? "" : "/") + "index.html"), { virtualConsole });
   const page = dom.window.document;
   const one = selector => {
     const nodes = page.querySelectorAll(selector);
@@ -50,6 +53,9 @@ for (const url of urls) {
   assert.equal(web.url, url.href);
   assert.equal(web.description, one('meta[name="description"]').content);
   assert.ok(graph.some(node => node["@id"] === web.publisher["@id"]));
+  // Text must be readable before any script runs.
+  assert.equal(page.querySelectorAll('main [style*="opacity:0"]').length, 0, path + " hides content");
+  assert.equal(page.querySelectorAll('link[rel="stylesheet"]').length, 0, path);
   // The page's own script is announced up front, and every announced file exists.
   const files = Array.from(page.querySelectorAll('link[rel="modulepreload"]'), link => link.getAttribute("href"));
   assert.ok(files.length > 1 && new Set(files).size === files.length, path);
@@ -72,7 +78,7 @@ for (const url of urls) {
 }
 
 for (const path of ["login/index.html", "admin/index.html", "404.html"]) {
-  const dom = new JSDOM(await read(path));
+  const dom = new JSDOM(await read(path), { virtualConsole });
   const page = dom.window.document;
   assert.equal(page.querySelector('meta[name="robots"]').content, "noindex");
   assert.equal(page.querySelector('link[rel="canonical"], script[type="application/ld+json"]'), null);

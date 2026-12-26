@@ -55,7 +55,7 @@ export function Footer() {
 
           {/* Quick Links */}
           <div>
-            <h4 className="font-serif text-lg font-semibold mb-4">{t("Brze veze","Quick links","Direktlinks")}</h4>
+            <h2 className="font-serif text-lg font-semibold mb-4">{t("Brze veze","Quick links","Direktlinks")}</h2>
             <ul className="space-y-2">
               {quickLinks.filter(link => hasTrails || link.href !== "/planine#staze").map((link) => (
                 <li key={link.href}>
@@ -72,7 +72,7 @@ export function Footer() {
 
           {/* Contact & Social */}
           <div>
-            <h4 className="font-serif text-lg font-semibold mb-4">{t("Kontakt","Contact","Kontakt")}</h4>
+            <h2 className="font-serif text-lg font-semibold mb-4">{t("Kontakt","Contact","Kontakt")}</h2>
             <div className="space-y-3 text-sm text-primary-foreground/70">
               <div className="flex items-center gap-2">
                 <MapPin className="h-4 w-4 flex-shrink-0" />

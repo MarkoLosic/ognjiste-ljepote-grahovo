@@ -36,7 +36,7 @@ export function Preferences() {
       <DialogTrigger asChild>
         <button
           className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1 text-sm font-semibold"
-          aria-label={t("Jezik i izgled", "Language and display", "Sprache und Anzeige")}
+          aria-label={(language === "sr" ? "Ћир" : language.toUpperCase()) + " · " + t("Jezik i izgled", "Language and display", "Sprache und Anzeige")}
         >
           <Languages size={18} />
           {language === "sr" ? "Ћир" : language.toUpperCase()}

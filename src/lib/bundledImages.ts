@@ -62,6 +62,22 @@ export function getBundledWebpSources(src: string): WebpSources | undefined {
   return webpByOriginal.get(src);
 }
 
+// Written by scripts/prepare-photos.mjs during the build. Absent in a fresh checkout.
+const uploadedManifests = import.meta.glob("/src/assets/generated/uploads.json", { eager: true, import: "default" }) as
+  Record<string, Record<string, { id: string; widths: number[] }>>;
+const uploaded = Object.values(uploadedManifests)[0] ?? {};
+
+/** Small copies of an uploaded photo, only if the build really made them. */
+export function getUploadedWebpSources(src: string): WebpSources | undefined {
+  const entry = Object.prototype.hasOwnProperty.call(uploaded, src) ? uploaded[src] : undefined;
+  if (!entry) return undefined;
+  const address = (width: number) => `/photos-small/${entry.id}-${width}.webp`;
+  return {
+    webpSrc: address(entry.widths[entry.widths.length - 1]),
+    webpSrcSet: entry.widths.map((width) => `${address(width)} ${width}w`).join(", "),
+  };
+}
+
 /** The URL a browser should download for a full-size view of `src`. */
 export function preferredFullImageUrl(src: string): string {
   return webpByOriginal.get(src)?.webpSrc ?? src;

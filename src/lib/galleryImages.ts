@@ -18,6 +18,12 @@ export interface GalleryImage {
 
 const fields = "id, title, description, image_url, created_at, seo_title, seo_description, alt_text";
 
+/** File names from a Mac store "ž" as "z" and a separate caron. Join them into one letter. */
+export function joinAccents<T extends object>(row: T): T {
+  return Object.fromEntries(Object.entries(row).map(([key, value]) =>
+    [key, typeof value === "string" && key !== "image_url" ? value.normalize("NFC") : value])) as T;
+}
+
 export async function loadGallery() {
   const legacy = document.querySelector('meta[name="gallery-categories"][content="automatic"]');
   const response = clubEnabled ? await supabase.from("gallery_images")
@@ -31,7 +37,7 @@ export async function loadGallery() {
     ? await supabase.from("gallery_images").select(fields).order("created_at", { ascending: false })
     : response;
   if (error) throw error;
-  return { images: (data ?? []) as GalleryImage[], categoryEnabled: !missingColumn };
+  return { images: ((data ?? []) as GalleryImage[]).map(joinAccents), categoryEnabled: !missingColumn };
 }
 
 export async function uploadPhoto(file: File, category?: string) {
@@ -42,7 +48,7 @@ export async function uploadPhoto(file: File, category?: string) {
   const { error } = await bucket.upload(path, upload, { cacheControl: "2592000", upsert: false });
   if (error) throw error;
   const { data, error: insertError } = await supabase.from("gallery_images").insert({
-    title: file.name.replace(/\.[^.]+$/, "") || null,
+    title: file.name.replace(/\.[^.]+$/, "").normalize("NFC") || null,
     image_url: bucket.getPublicUrl(path).data.publicUrl,
     ...(category !== undefined && { category: category || null }),
   }).select().single();

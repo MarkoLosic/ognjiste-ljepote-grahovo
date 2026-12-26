@@ -4,6 +4,25 @@
 @import "@fontsource-variable/dm-sans";
 @import "@fontsource-variable/crimson-pro";
 
+/* Only č, ć, đ, š and ž. Declared after the packages above, so browsers use these few
+   kilobytes instead of the complete extended Latin files. */
+@font-face {
+  font-family: "Inter Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("./assets/fonts/inter-bhs.woff2") format("woff2-variations");
+  unicode-range: U+106-107, U+10C-10D, U+110-111, U+160-161, U+17D-17E;
+}
+@font-face {
+  font-family: "Crimson Pro Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 900;
+  src: url("./assets/fonts/crimson-pro-bhs.woff2") format("woff2-variations");
+  unicode-range: U+106-107, U+10C-10D, U+110-111, U+160-161, U+17D-17E;
+}
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;

@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
 import { Layout } from "@/components/layout/Layout";
 import { Calendar, Loader2, ChevronLeft, ChevronRight } from "lucide-react";
+import { BundledImage } from "@/components/ui/BundledImage";
 import { Button } from "@/components/ui/button";
 import { useSEO } from "@/lib/seo";
 import { pageMetadata } from "@/lib/pageMetadata";
@@ -125,7 +126,8 @@ export default function Aktivnosti({ initialData }: { initialData?: ActivitySnap
                   >
                     {/* Image Section */}
                     <div className="photo-mark relative aspect-[16/9] md:aspect-[21/9] overflow-hidden">
-                      <img
+                      <BundledImage
+                        sizes="(min-width: 1152px) 1104px, 100vw"
                         src={activity.image_url}
                         alt={activity.title}
                         loading="lazy"

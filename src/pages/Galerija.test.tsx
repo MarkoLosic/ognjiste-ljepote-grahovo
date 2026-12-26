@@ -13,7 +13,7 @@ vi.mock("@/integrations/supabase/client", () => ({
 }));
 
 const image = {
-  title: "Stožišta1", id: "v1", image_url: "/selo.jpg", category: null,
+  title: "Stožišta1", id: "v1", image_url: "/selo.jpg", category: null,
   alt_text: null, seo_title: null, description: null, seo_description: null,
 };
 
@@ -76,4 +76,10 @@ it("opens a linked upload, updates the shared link on navigation and closes the 
   } finally {
     HTMLElement.prototype.scrollIntoView = scroll;
   }
+});
+
+it("joins letters and accents that a Mac stores separately", async () => {
+  order.mockResolvedValue({ data: [{ ...image, title: "Stožišta1".normalize("NFD") }], error: null });
+  render(<MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><Galerija /></MemoryRouter>);
+  expect(await screen.findByRole("button", { name: "Stožišta1".normalize("NFC") })).toBeInTheDocument();
 });

@@ -44,6 +44,8 @@ The privacy page at `/privatnost` describes this and the other stored data. Upda
 
 Each page in `src/pages/routes.ts` is a separate file, downloaded when it is needed. Add new public pages there, in `scripts/prerender-pages.mjs`, `src/lib/pageMetadata.ts`, `scripts/service-worker.js` and `vercel.json`. Photos uploaded in the admin panel are reduced in the browser to at most 1920 px. Animated GIFs, small photos and formats the browser cannot read are uploaded unchanged.
 
+Each build runs `scripts/prepare-photos.mjs`, which makes small copies of gallery and activity photos for cards. The enlarged view uses the original. Photos uploaded or deleted later are picked up by the next deployment, so redeploy after deleting a photo that must disappear completely.
+
 ### Shrinking existing gallery photos
 
 Photos uploaded before the admin panel reduced them can be replaced with smaller copies. The first command only reads the gallery and saves originals and previews in the ignored `gallery-backup` folder. The other two ask for an admin email and password, which are not stored.

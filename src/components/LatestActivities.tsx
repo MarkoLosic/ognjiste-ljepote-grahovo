@@ -1,6 +1,6 @@
 import { ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
-import { SmartImage } from "@/components/ui/SmartImage";
+import { BundledImage } from "@/components/ui/BundledImage";
 import { formatActivityDate, useActivities, type ActivitySnapshot } from "@/hooks/useActivities";
 
 export function LatestActivities({ initialData }: { initialData?: ActivitySnapshot }) {
@@ -31,7 +31,7 @@ export function LatestActivities({ initialData }: { initialData?: ActivitySnapsh
               <article key={activity.id} className="min-w-0">
                 <Link className="group block" to={`/aktivnosti/${activity.id}`}>
                   <div className="photo-mark relative aspect-[16/9] overflow-hidden rounded-lg bg-muted/20">
-                    <SmartImage src={activity.image_url} alt="" className="h-full w-full object-cover transition-transform duration-300 motion-safe:group-hover:scale-105" />
+                    <BundledImage sizes="(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw" src={activity.image_url} alt="" className="h-full w-full object-cover transition-transform duration-300 motion-safe:group-hover:scale-105" />
                   </div>
                   <time dateTime={activity.created_at} className="mt-4 block text-sm text-slate-600">{formatActivityDate(activity.created_at)}</time>
                   <h3 className="mt-1 break-words font-serif text-2xl font-semibold leading-tight group-hover:text-forest group-hover:underline">

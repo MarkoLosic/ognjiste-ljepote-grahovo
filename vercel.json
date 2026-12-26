@@ -4,6 +4,9 @@
   "installCommand": "npm ci",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
+  "headers": [
+    { "source": "/photos-small/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }] }
+  ],
   "rewrites": [
     { "source": "/grad-i-sela", "destination": "/grad-i-sela/index.html" },
     { "source": "/ostala-sela", "destination": "/ostala-sela/index.html" },

@@ -1,4 +1,4 @@
-import { SmartImage } from "@/components/ui/SmartImage";
+import { BundledImage } from "@/components/ui/BundledImage";
 import { ShareButton } from "@/components/ShareButton";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "react-router-dom";
@@ -80,7 +80,7 @@ export default function Aktivnost({
               <ShareButton path={"/aktivnosti/" + activity.id} title={activity.title} />
             </div>
             <div className="photo-mark relative mb-8">
-              <SmartImage eager src={activity.image_url} alt={activity.title} className="aspect-[16/9] w-full rounded-xl object-cover" />
+              <BundledImage eager sizes="(min-width: 896px) 864px, 100vw" src={activity.image_url} alt={activity.title} className="aspect-[16/9] w-full rounded-xl object-cover" />
             </div>
             {activity.description && <div className="prose prose-lg max-w-none whitespace-pre-wrap text-foreground">{activity.description}</div>}
           </>

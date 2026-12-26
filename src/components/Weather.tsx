@@ -1,29 +1,36 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Cloud, CloudFog, CloudLightning, CloudMoon, CloudRain, CloudSnow, CloudSun, Droplets, Moon, Sun, Wind } from "lucide-react";
-import { z } from "zod";
 import { places, type Place } from "@/data/places";
 
 const locations = places.filter(place => place.kind === "Grad" || place.kind === "Planina");
 const weekdays = ["Ned", "Pon", "Uto", "Sri", "Čet", "Pet", "Sub"];
 const days = 5;
-const series = z.array(z.number().nullable()).length(days);
-const forecast = z.object({
-  current: z.object({
-    time: z.string(),
-    temperature_2m: z.number(),
-    weather_code: z.number(),
-    is_day: z.number(),
-    wind_speed_10m: z.number(),
-  }),
-  daily: z.object({
-    time: z.array(z.string()).length(days),
-    temperature_2m_min: series,
-    temperature_2m_max: series,
-    weather_code: series,
-    precipitation_probability_max: series,
-  }),
-});
+
+type Series = (number | null)[];
+type Forecast = {
+  current: { time: string; temperature_2m: number; weather_code: number; is_day: number; wind_speed_10m: number };
+  daily: {
+    time: string[];
+    temperature_2m_min: Series;
+    temperature_2m_max: Series;
+    weather_code: Series;
+    precipitation_probability_max: Series;
+  };
+};
+
+function readForecast(data: Forecast): Forecast {
+  const { current, daily } = data ?? {};
+  const list = (value: unknown, valid: (item: unknown) => boolean) =>
+    Array.isArray(value) && value.length === days && value.every(valid);
+  const numbers = [current?.temperature_2m, current?.weather_code, current?.is_day, current?.wind_speed_10m];
+  const series = [daily?.temperature_2m_min, daily?.temperature_2m_max, daily?.weather_code, daily?.precipitation_probability_max];
+  if (typeof current?.time !== "string" || !numbers.every(Number.isFinite) ||
+    !list(daily?.time, item => typeof item === "string") ||
+    !series.every(values => list(values, item => item === null || Number.isFinite(item))))
+    throw new Error("Prognoza nije potpuna.");
+  return data;
+}
 
 async function getForecast(place: Place, signal: AbortSignal) {
   const [latitude, longitude] = place.coordinates;
@@ -35,7 +42,7 @@ async function getForecast(place: Place, signal: AbortSignal) {
   });
   const response = await fetch("https://api.open-meteo.com/v1/forecast?" + params, { signal });
   if (!response.ok) throw new Error("Prognoza nije dostupna.");
-  return forecast.parse(await response.json());
+  return readForecast(await response.json());
 }
 
 function condition(code: number | null, night = false) {

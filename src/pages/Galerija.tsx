@@ -328,8 +328,8 @@ export default function Galerija({ initialImages }: { initialImages?: GalleryIma
                 <BundledImage
                   src={src}
                   alt={alt}
-                  sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
-                  eager={index < 3}
+                  sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, calc(100vw - 2rem)"
+                  eager={index === 0}
                   className="w-full h-full object-cover transition-transform duration-500 motion-safe:group-hover:scale-105"
                 />
                 <ZoomIn className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-white opacity-0 group-hover:opacity-100 transition-opacity h-9 w-9 drop-shadow-md" />
@@ -460,6 +460,7 @@ export default function Galerija({ initialImages }: { initialImages?: GalleryIma
                 src={selectedImage}
                 alt={allImages[selectedImageIndex]?.alt || "Uvećana slika"}
                 eager
+                fullSize
                 decoding="sync"
                 className="max-w-full max-h-[85vh] object-contain rounded-lg pointer-events-none select-none"
                 draggable={false}

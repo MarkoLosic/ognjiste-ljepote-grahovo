@@ -7,7 +7,6 @@ import { usePublishedTrails } from "@/hooks/useClub";
 import { useLanguage } from "@/lib/language";
 import { SmartImage } from "./ui/SmartImage";
 import { Button } from "./ui/button";
-import "leaflet/dist/leaflet.css";
 
 function TrailMap({ track }: { track: Track }) {
   const element = useRef<HTMLDivElement>(null);
@@ -16,8 +15,8 @@ function TrailMap({ track }: { track: Track }) {
     setFailed(false);
     let disposed = false;
     let dispose: () => void;
-    import("leaflet")
-      .then((L) => {
+    Promise.all([import("leaflet"), import("leaflet/dist/leaflet.css")])
+      .then(([L]) => {
         if (disposed) return;
         const map = L.map(element.current!, { scrollWheelZoom: false, maxZoom: 18 });
         const route = L.polyline(

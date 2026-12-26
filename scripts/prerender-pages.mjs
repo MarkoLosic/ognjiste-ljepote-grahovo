@@ -84,6 +84,17 @@ const assetUrls = new Map(
     .filter(([source]) => source.startsWith("src/assets/"))
     .map(([source, entry]) => [`/${source}`, `/${entry.file}`]),
 );
+// The styles are part of the page, so text and layout appear without another request.
+async function inlineStyles(html) {
+  let result = html;
+  for (const [tag, href] of html.matchAll(/<link rel="stylesheet"[^>]*href="(\/assets\/[^"]+\.css)"[^>]*>/g)) {
+    const css = await readFile(path.join(outputDir, href), "utf8");
+    if (/<\/style/i.test(css) || /url\(["']?(?!["']?(?:\/|data:|#))/.test(css)) throw new Error("Cannot inline " + href);
+    result = result.replace(tag, () => "<style>" + css + "</style>");
+  }
+  return result;
+}
+
 // Each page is a separate file. Announce it in the HTML, so the browser downloads it
 // together with the main script instead of after it.
 function pageFiles(html, name) {
@@ -122,6 +133,7 @@ try {
     { Toaster: SonnerToaster },
     { PageViewTracker },
     { pageMetadata, activityMetadata },
+    { FirstView },
   ] = await Promise.all([
     vite.ssrLoadModule("/src/contexts/AuthContext.tsx"),
     vite.ssrLoadModule("/src/components/ui/tooltip.tsx"),
@@ -129,6 +141,7 @@ try {
     vite.ssrLoadModule("/src/components/ui/sonner.tsx"),
     vite.ssrLoadModule("/src/components/analytics/PageViewTracker.tsx"),
     vite.ssrLoadModule("/src/lib/pageMetadata.ts"),
+    vite.ssrLoadModule("/src/components/FirstView.tsx"),
   ]);
 
   // Check the migration once per build instead of making every gallery visitor
@@ -178,7 +191,8 @@ try {
         signal: AbortSignal.timeout(8000),
       });
       if (!response.ok) throw new Error(`Supabase returned ${response.status}`);
-      gallerySnapshot = { gallery: await response.json() };
+      const { joinAccents } = await vite.ssrLoadModule("/src/lib/galleryImages.ts");
+      gallerySnapshot = { gallery: (await response.json()).map(joinAccents) };
     } catch (error) {
       console.warn("Gallery photos were unavailable during prerender:", error.message);
     }
@@ -196,7 +210,7 @@ try {
     const queryClient = new QueryClient();
     const content = React.createElement(StaticRouter, { location: route },
       React.createElement(PageViewTracker),
-      React.createElement(React.Suspense, null, React.createElement(Page, props)));
+      React.createElement(FirstView, null, React.createElement(React.Suspense, null, React.createElement(Page, props))));
     const rendered = renderToString(
       React.createElement(QueryClientProvider, { client: queryClient },
         React.createElement(TooltipProvider, null,
@@ -208,7 +222,9 @@ try {
       () => '<div id="root" data-prerendered="' + route + '">' + rendered + "</div>");
     const destination = path.join(outputDir, route.slice(1), "index.html");
     await mkdir(path.dirname(destination), { recursive: true });
-    const finished = withBuildAssetUrls(html);
+    // The page is readable without scripts, so photos and fonts may go first.
+    const finished = (await inlineStyles(withBuildAssetUrls(html)))
+      .replace(/<(?:link rel="modulepreload"|script type="module")(?= )/g, '$& fetchpriority="low"');
     await writeFile(destination, finished);
     routes.push(route);
     pageImages.set(route, [...finished.matchAll(/<img[^>]*? src="([^"]+)"/g)].map(match => match[1].replaceAll("&amp;", "&"))

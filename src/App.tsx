@@ -7,6 +7,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, useLocation, useNavigationType } from "react-router-dom";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { routes } from "./pages/routes";
+import { FirstView } from "@/components/FirstView";
 import { PageBoundary } from "@/components/PageBoundary";
 import NotFound from "./pages/NotFound";
 import { CyrillicText } from "@/components/CyrillicText";
@@ -44,6 +45,7 @@ const App = () => (
           <PageViewTracker />
           <ScrollOnNavigation />
           <PageBoundary>
+            <FirstView>
             {/* scripts/prerender-pages.mjs renders the same Suspense boundary, which hydration needs. */}
             <Suspense fallback={<p role="status" className="p-6">Učitavanje…</p>}>
               <Routes>
@@ -51,6 +53,7 @@ const App = () => (
                 <Route path="*" element={<NotFound />} />
               </Routes>
             </Suspense>
+            </FirstView>
           </PageBoundary>
           </ClubProvider>
         </BrowserRouter>
