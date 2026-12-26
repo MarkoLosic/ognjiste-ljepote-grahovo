@@ -14,7 +14,10 @@ function Description({ item }: { item: Entry }) {
   return (
     <article className="min-w-0 space-y-3 break-words py-6">
       {safeLink(image) && (
-        <SmartImage src={image} alt={item.title} className="max-h-64 rounded-lg object-contain" />
+        // Partner entries usually show the partner's own logo.
+        <div className={"relative w-fit " + (item.kind === "partner" ? "" : "photo-mark")}>
+          <SmartImage src={image} alt={item.title} className="max-h-64 rounded-lg object-contain" />
+        </div>
       )}
       <h3 className="font-serif text-2xl font-semibold">{t(item.title)}</h3>
       <p className="max-w-prose whitespace-pre-line">{t(item.body, en, de)}</p>
@@ -216,12 +219,14 @@ export function Guide() {
           return (
             <article key={place.id} className="flex min-w-0 flex-col gap-4 border-t py-6 sm:flex-row">
               {place.image && (
-                <BundledImage
-                  src={place.image}
-                  alt={place.name}
-                  className="h-44 w-full rounded-lg object-cover sm:h-36 sm:w-36"
-                  sizes="(min-width:640px) 144px,100vw"
-                />
+                <div className="photo-mark relative shrink-0 self-start max-sm:w-full">
+                  <BundledImage
+                    src={place.image}
+                    alt={place.name}
+                    className="h-44 w-full rounded-lg object-cover sm:h-36 sm:w-36"
+                    sizes="(min-width:640px) 144px,100vw"
+                  />
+                </div>
               )}
               <div className="min-w-0 flex-1 break-words">
                 <div className="flex items-start justify-between gap-2">
@@ -283,7 +288,7 @@ function Media({ item }: { item: Entry }) {
       )}
       {item.kind === "comparison" && image && url && (
         <>
-          <div className="relative aspect-video overflow-hidden rounded-xl">
+          <div className="photo-mark relative aspect-video overflow-hidden rounded-xl">
             <SmartImage src={url} className="size-full object-cover" alt={t("Poslije", "After", "Nachher")} />
             <SmartImage
               src={image}
@@ -308,7 +313,7 @@ function Media({ item }: { item: Entry }) {
       )}
       {item.kind === "panorama" && image && (
         <>
-          <div className="relative h-72 overflow-hidden rounded-xl" role="img" aria-label={item.title}>
+          <div className="photo-mark relative h-72 overflow-hidden rounded-xl" role="img" aria-label={item.title}>
             {[0, 1].map((n) => (
               <SmartImage
                 key={n}

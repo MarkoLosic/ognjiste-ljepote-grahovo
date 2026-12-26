@@ -14,3 +14,7 @@
 - [Ostala sela](https://www.ognjistebosanskograhovo.com/ostala-sela) donose dodatne opise grahovskih sela i pretragu po nazivu.
 - [Planine](https://www.ognjistebosanskograhovo.com/planine) obuhvataju Dinaru, Šator, Uilicu, Jadovnik i Staretinu. Šatorsko jezero nalazi se na planini Šator.
 - [Galerija](https://www.ognjistebosanskograhovo.com/galerija) prikazuje fotografije grada, sela i prirode.
+
+## Cjeloviti tekstovi
+
+- [Svi tekstovi u jednoj datoteci](https://www.ognjistebosanskograhovo.com/llms-full.txt) sadrže česta pitanja i pune opise planina i sela.

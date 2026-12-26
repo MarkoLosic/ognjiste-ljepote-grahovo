@@ -1,4 +1,5 @@
 import type { ActivityRecord } from "@/hooks/useActivities";
+import type { GalleryImage } from "@/lib/galleryImages";
 import { places } from "@/data/places";
 import { detailedVillages, simpleVillages } from "@/data/featuredVillages";
 import { otherVillages } from "@/data/villages";
@@ -50,18 +51,35 @@ const pages = {
 
 type Path = keyof typeof pages;
 const publisher = { "@id": ORGANIZATION_SCHEMA["@id"] };
-const town = { "@type": "City", "@id": base + "/grad-i-sela#grad", name: "Bosansko Grahovo" };
+const country = { "@type": "Country", name: "Bosna i Hercegovina" };
+
+function geo(name: string) {
+  const place = places.find(item => item.name === name);
+  if (!place) return {};
+  const [latitude, longitude] = place.coordinates;
+  return { geo: { "@type": "GeoCoordinates", latitude, longitude } };
+}
+
+const town = {
+  "@type": "City", "@id": base + "/grad-i-sela#grad", name: "Bosansko Grahovo", ...geo("Bosansko Grahovo"),
+  containedInPlace: { "@type": "AdministrativeArea", name: "Kanton 10", containedInPlace: country },
+  sameAs: ["https://www.wikidata.org/wiki/Q894349", "https://bs.wikipedia.org/wiki/Bosansko_Grahovo"],
+};
 
 function locations(path: Path) {
   if (path === "/ostala-sela" || path === "/grad-i-sela") {
     const villages = path === "/ostala-sela" ? otherVillages : [...detailedVillages, ...simpleVillages];
     return villages.map(village => ({
       "@type": "Place", name: village.name, url: base + path + "#" + placeSlug(village.name),
+      // The full text opens on click, so describe the place here as well.
+      description: "details" in village ? village.details : village.description,
+      ...geo(village.name), containedInPlace: { "@id": town["@id"] },
     }));
   }
   if (path !== "/planine") return [];
   return places.filter(place => place.href?.startsWith(path + "#")).map(place => ({
     "@type": place.kind === "Jezero" ? "LakeBodyOfWater" : "Mountain", name: place.name, url: base + place.href,
+    description: place.description, ...geo(place.name),
   }));
 }
 
@@ -74,7 +92,15 @@ function article(activity: ActivityRecord) {
   };
 }
 
-function graph(path: string, title: string, description: string, type: string, entities: object[]) {
+function photo(image: GalleryImage) {
+  return {
+    "@type": "ImageObject", contentUrl: image.image_url,
+    name: image.seo_title || image.title || image.alt_text || undefined,
+    description: image.seo_description || image.description || image.alt_text || undefined,
+  };
+}
+
+function graph(path: string, title: string, description: string, type: string, entities: object[], images: GalleryImage[] = []) {
   const url = base + path;
   const crumbs = [{ name: "Početna", item: base + "/" }];
   if (path.startsWith("/aktivnosti/")) crumbs.push({ name: "Aktivnosti", item: base + "/aktivnosti" });
@@ -89,6 +115,7 @@ function graph(path: string, title: string, description: string, type: string, e
     about: path === "/o-nama" || path === "/privatnost" ? publisher : town,
     breadcrumb: path === "/" ? undefined : { "@id": breadcrumb["@id"] },
     mainEntity: entities.length ? entities : undefined,
+    image: images.length ? images.map(photo) : undefined,
   };
   return {
     "@context": "https://schema.org",
@@ -96,10 +123,10 @@ function graph(path: string, title: string, description: string, type: string, e
   };
 }
 
-export function pageMetadata(path: Path, activities: ActivityRecord[] = []): SEOOptions {
+export function pageMetadata(path: Path, activities: ActivityRecord[] = [], images: GalleryImage[] = []): SEOOptions {
   const { title, description, type } = pages[path];
   const entities = path === "/aktivnosti" ? activities.map(article) : locations(path);
-  return { path, title, description, jsonLd: graph(path, title, description, type, entities) };
+  return { path, title, description, jsonLd: graph(path, title, description, type, entities, images) };
 }
 
 export function activityMetadata(activity: ActivityRecord): SEOOptions {

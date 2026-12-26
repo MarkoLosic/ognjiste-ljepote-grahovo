@@ -84,7 +84,7 @@ export default function OstalaSela() {
                 transition={{ duration: 0.5, delay: (index % 6) * 0.05 }}
                 className="card-nature group text-left flex flex-col overflow-hidden cursor-pointer hover:shadow-xl transition-shadow focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
               >
-                <div className="relative h-48 overflow-hidden">
+                <div className="photo-mark relative h-48 overflow-hidden">
                   <BundledImage
                     sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
                     src={resolveImage(village)}
@@ -128,7 +128,7 @@ export default function OstalaSela() {
         >
           {selected && (
             <>
-              <div className="relative h-64 sm:h-80 w-full overflow-hidden">
+              <div className="photo-mark relative h-64 sm:h-80 w-full overflow-hidden">
                 <BundledImage
                   sizes="(min-width: 672px) 672px, 100vw"
                   src={resolveImage(selected)}

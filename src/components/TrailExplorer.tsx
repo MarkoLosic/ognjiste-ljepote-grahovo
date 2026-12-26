@@ -202,11 +202,13 @@ export function TrailExplorer() {
             )}
             <h3 className="font-serif text-2xl font-semibold">{item.title}</h3>
             {item.details.image && (
-              <SmartImage
-                src={item.details.image}
-                alt={item.title}
-                className="max-h-52 w-full rounded-lg object-cover"
-              />
+              <div className="photo-mark relative">
+                <SmartImage
+                  src={item.details.image}
+                  alt={item.title}
+                  className="max-h-52 w-full rounded-lg object-cover"
+                />
+              </div>
             )}
             <p className="whitespace-pre-line">{t(item.body, item.details.en, item.details.de)}</p>
             {stored && item.publish_at && !published.some((p) => p.id === item.id) && (

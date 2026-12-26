@@ -79,7 +79,9 @@ export default function Aktivnost({
               <time className="mr-auto" dateTime={activity.created_at}>{formatActivityDate(activity.created_at)}</time>
               <ShareButton path={"/aktivnosti/" + activity.id} title={activity.title} />
             </div>
-            <SmartImage eager src={activity.image_url} alt={activity.title} className="mb-8 aspect-[16/9] w-full rounded-xl object-cover" />
+            <div className="photo-mark relative mb-8">
+              <SmartImage eager src={activity.image_url} alt={activity.title} className="aspect-[16/9] w-full rounded-xl object-cover" />
+            </div>
             {activity.description && <div className="prose prose-lg max-w-none whitespace-pre-wrap text-foreground">{activity.description}</div>}
           </>
         ) : (

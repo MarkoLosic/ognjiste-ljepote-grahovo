@@ -24,7 +24,7 @@ export default function Home({ initialData }: { initialData?: ActivitySnapshot }
       {/* Hero Section */}
       <section className="relative min-h-[calc(100svh-4rem)] md:min-h-[calc(100svh-5rem)] py-24 flex items-center justify-center overflow-hidden">
         {/* Background Image */}
-        <div className="absolute inset-0">
+        <div className="photo-mark absolute inset-0">
           <BundledImage
             src={heroImage}
             alt="Planine Bosanskog Grahova - Dinara i Šator"

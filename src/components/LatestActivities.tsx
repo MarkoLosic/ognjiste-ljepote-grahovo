@@ -30,7 +30,7 @@ export function LatestActivities({ initialData }: { initialData?: ActivitySnapsh
             {activities.map(activity => (
               <article key={activity.id} className="min-w-0">
                 <Link className="group block" to={`/aktivnosti/${activity.id}`}>
-                  <div className="aspect-[16/9] overflow-hidden rounded-lg bg-muted/20">
+                  <div className="photo-mark relative aspect-[16/9] overflow-hidden rounded-lg bg-muted/20">
                     <SmartImage src={activity.image_url} alt="" className="h-full w-full object-cover transition-transform duration-300 motion-safe:group-hover:scale-105" />
                   </div>
                   <time dateTime={activity.created_at} className="mt-4 block text-sm text-slate-600">{formatActivityDate(activity.created_at)}</time>

@@ -124,7 +124,7 @@ export default function Aktivnosti({ initialData }: { initialData?: ActivitySnap
                     className="bg-card rounded-2xl overflow-hidden shadow-lg border border-border/50 hover:shadow-xl transition-shadow duration-300"
                   >
                     {/* Image Section */}
-                    <div className="relative aspect-[16/9] md:aspect-[21/9] overflow-hidden">
+                    <div className="photo-mark relative aspect-[16/9] md:aspect-[21/9] overflow-hidden">
                       <img
                         src={activity.image_url}
                         alt={activity.title}

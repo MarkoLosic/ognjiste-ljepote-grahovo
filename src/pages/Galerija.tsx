@@ -36,10 +36,21 @@ interface Photo {
 
 const filters = ["Sve", ...categories] as const;
 
-export default function Galerija() {
+/** Photos known when the site was built. They are refreshed as soon as the page opens. */
+function readPrerenderedGallery(): GalleryImage[] | null {
+  try {
+    const snapshot = JSON.parse(document.getElementById("prerender-data")?.textContent ?? "null");
+    return Array.isArray(snapshot?.gallery) ? snapshot.gallery : null;
+  } catch {
+    return null;
+  }
+}
+
+export default function Galerija({ initialImages }: { initialImages?: GalleryImage[] }) {
   const { t } = useLanguage();
-  useSEO(pageMetadata("/galerija"));
-  const [dbImages, setDbImages] = useState<GalleryImage[]>([]);
+  const [prerendered] = useState(() => initialImages ?? (typeof document === "undefined" ? null : readPrerenderedGallery()));
+  const [dbImages, setDbImages] = useState<GalleryImage[]>(prerendered ?? []);
+  useSEO(pageMetadata("/galerija", [], dbImages));
 
   // SEO edit state
   const [eventOptions, setEventOptions] = useState<{id:string;title:string}[]>([]);
@@ -55,7 +66,7 @@ export default function Galerija() {
   const [filter, setFilter] = useState<typeof filters[number]>("Sve");
   const [categoryEnabled, setCategoryEnabled] = useState(false);
   const [editCategory, setEditCategory] = useState("");
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!prerendered);
   const [loadFailed, setLoadFailed] = useState(false);
   const { isAdmin } = useAdmin();
   const { toast } = useToast();
@@ -66,7 +77,7 @@ export default function Galerija() {
   }, []);
 
   async function fetchImages() {
-    setLoading(true);
+    setLoading(!dbImages.length);
     setLoadFailed(false);
     try {
       const result = await loadGallery();
@@ -304,7 +315,7 @@ export default function Galerija() {
         )}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
           {allImages.map(({ id, src, title, alt, upload }, index) => (
-            <div key={upload?.id ?? src} className="group relative overflow-hidden rounded-lg bg-muted/20">
+            <div key={upload?.id ?? src} className="photo-mark group relative overflow-hidden rounded-lg bg-muted/20">
               <button
                 type="button"
                 aria-label={title}
@@ -322,7 +333,7 @@ export default function Galerija() {
                   className="w-full h-full object-cover transition-transform duration-500 motion-safe:group-hover:scale-105"
                 />
                 <ZoomIn className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-white opacity-0 group-hover:opacity-100 transition-opacity h-9 w-9 drop-shadow-md" />
-                <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent px-5 pb-4 pt-12 text-white text-sm font-medium">
+                <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent pb-2 pl-4 pr-40 pt-12 text-white text-sm font-medium">
                   <span className="line-clamp-2 break-words">{title}</span>
                 </span>
               </button>
@@ -434,7 +445,7 @@ export default function Galerija() {
             </div>
 
             <motion.div
-              className="max-w-full max-h-[85vh] touch-pan-y cursor-grab active:cursor-grabbing"
+              className="photo-mark relative max-w-full max-h-[85vh] touch-pan-y cursor-grab active:cursor-grabbing"
               onClick={(e) => e.stopPropagation()}
               drag="x"
               dragConstraints={{ left: 0, right: 0 }}

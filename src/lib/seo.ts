@@ -88,6 +88,7 @@ export const ORGANIZATION_SCHEMA = {
   "@id": `${SITE_URL}/#organization`,
   name: 'Planinarsko Ekološko Društvo "Ognjište Bosansko Grahovo"',
   alternateName: "Ognjište Bosansko Grahovo",
+  description: "Planinarsko i ekološko društvo iz Bosanskog Grahova koje okuplja ljubitelje planinarenja i prirode i promoviše prirodnu i kulturnu baštinu grahovskog kraja.",
   url: SITE_URL,
   email: "ognjistebosanskograhovo@gmail.com",
   telephone: "+38765321321",
@@ -132,6 +133,18 @@ export const LOCAL_FAQ = [
   {
     question: "Koje planine i prirodne lokacije možete posjetiti u okolini?",
     answer: "Grahovski kraj obuhvata planine Dinaru, Šator, Uilicu, Jadovnik i Staretinu. Šatorsko jezero nalazi se na planini Šator.",
+  },
+  {
+    question: "Gdje je Šatorsko jezero i koliko je veliko?",
+    answer: "Šatorsko jezero je planinsko jezero na planini Šator, na 1488 m nadmorske visine. Dugačko je 280 m, široko 150 m i duboko oko 8 m. Zaleđeno je od decembra do aprila.",
+  },
+  {
+    question: "Koliko je Bosansko Grahovo udaljeno od Knina, Drvara i Livna?",
+    answer: "Magistralnim putem do Knina i do Drvara ima po 35 km, a do Livna 76 km.",
+  },
+  {
+    question: "Ima li mina na planinama oko Bosanskog Grahova?",
+    answer: "Da. Staretina je minirana u posljednjem ratu i nije u potpunosti razminirana. Prije odlaska na bilo koju planinu provjerite aktuelno stanje kod nadležnih službi i ne silazite s poznatih puteva.",
   },
   {
     question: "Čime se bavi Planinarsko Ekološko Društvo Ognjište?",

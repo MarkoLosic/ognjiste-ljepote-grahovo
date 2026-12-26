@@ -84,7 +84,7 @@ export default function Planine() {
                 transition={{ duration: 0.6, delay: 0.1 }}
                 className={mountain.reverse ? "md:order-1" : ""}
               >
-                <div className="relative">
+                <div className="photo-mark relative">
                   <BundledImage
                     sizes="(min-width: 768px) 50vw, 100vw"
                     src={mountain.image}

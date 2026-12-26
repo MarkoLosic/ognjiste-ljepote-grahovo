@@ -5,16 +5,21 @@ import { JSDOM } from "jsdom";
 
 const read = name => readFile("dist/" + name, "utf8");
 const sitemap = new JSDOM(await read("sitemap.xml"), { contentType: "text/xml" });
-const urls = Array.from(sitemap.window.document.querySelectorAll("loc"), loc => new URL(loc.textContent));
+const urls = Array.from(sitemap.window.document.querySelectorAll("url > loc"), loc => new URL(loc.textContent));
 assert.ok(urls.length >= 8);
 const base = urls[0].origin;
 const paths = new Set(urls.map(url => url.pathname));
 assert.equal(paths.size, urls.length);
+const imageUrls = Array.from(sitemap.window.document.getElementsByTagNameNS("*", "image"),
+  node => new URL(node.textContent)).filter(url => url.origin === base);
+assert.ok(imageUrls.length > 20);
+await Promise.all(imageUrls.map(url => read(url.pathname.slice(1))));
 assert.ok((await read("robots.txt")).includes("Sitemap: " + base + "/sitemap.xml"));
 for (const [, href] of (await read("llms.txt")).matchAll(/\]\((https?:[^)]+)\)/g)) {
   const url = new URL(href);
   assert.equal(url.origin, base);
-  assert.ok(paths.has(url.pathname), href);
+  if (url.pathname === "/llms-full.txt") assert.match(await read("llms-full.txt"), /Šatorsko jezero[^]*Bastasi/);
+  else assert.ok(paths.has(url.pathname), href);
 }
 
 const titles = new Set();

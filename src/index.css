@@ -192,6 +192,17 @@
     transform: translateY(-4px);
   }
 
+  /* The club's name in the corner of a photo. Drawn over the image, so the files stay
+     unchanged, and kept out of the page text for screen readers and search engines.
+     The element needs its own position (relative or absolute). */
+  .photo-mark::after {
+    content: "Ognjište Bosansko Grahovo";
+    content: "Ognjište Bosansko Grahovo" / "";
+    @apply pointer-events-none absolute bottom-2 right-2 select-none rounded bg-black/35 px-1.5 py-0.5 font-medium text-white/90;
+    font-size: 10px;
+    line-height: 14px;
+  }
+
   .section-padding {
     @apply py-16 md:py-24 lg:py-32;
   }

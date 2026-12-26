@@ -79,7 +79,7 @@ export default function GradISela() {
           }} transition={{
             duration: 0.6,
             delay: 0.1
-          }} className="relative">
+          }} className="photo-mark relative">
               <BundledImage alt="Centar Bosanskog Grahova" sizes="(min-width: 768px) 50vw, 100vw" loading="lazy" decoding="async" className="rounded-lg shadow-lg w-full h-[400px] object-cover" src="/uploads/town-center.jpg" webpSrc="/uploads/town-center.webp" />
               <div className="absolute -bottom-4 -left-4 w-24 h-24 bg-primary rounded-lg -z-10" />
             </motion.div>
@@ -143,7 +143,7 @@ export default function GradISela() {
             }} transition={{
               duration: 0.6,
               delay: 0.2
-            }} className={`relative ${village.reverse ? "md:col-start-1 md:row-start-1" : ""}`}>
+            }} className={`photo-mark relative ${village.reverse ? "md:col-start-1 md:row-start-1" : ""}`}>
                   <BundledImage src={images[village.name] ?? village.image} alt={`Selo ${village.name}`} sizes="(min-width: 768px) 50vw, 100vw" loading="lazy" decoding="async" className="rounded-lg shadow-lg w-full h-[350px] md:h-[400px] object-cover" />
                   <div className={`absolute -bottom-4 ${village.reverse ? "-right-4" : "-left-4"} w-20 h-20 bg-accent/30 rounded-lg -z-10`} />
                 </motion.div>
@@ -188,7 +188,7 @@ export default function GradISela() {
             delay: index * 0.1
           }}>
                 <Link to={"/ostala-sela#" + placeSlug(village.name)} className="card-nature group block h-full hover:shadow-xl transition-shadow">
-                  <div className="relative h-48 overflow-hidden">
+                  <div className="photo-mark relative h-48 overflow-hidden">
                     <BundledImage src={images[village.name] ?? village.image} alt={`Selo ${village.name}`} sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" loading="lazy" decoding="async" className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
                   </div>
                   <div className="p-5">

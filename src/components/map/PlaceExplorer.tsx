@@ -74,7 +74,9 @@ export function PlaceExplorer({ images = {} }: { images?: Record<string, string>
                 onClick={() => { setSelected(null); search.current?.focus(); }}>
                 <ArrowLeft size={16} /> {t("Nazad na spisak","Back to list","Zurück zur Liste")}
               </button>
-              {image && <BundledImage key={image} src={image} alt={selected.name} sizes="(min-width: 768px) 330px, 100vw" className="h-32 w-full rounded-md object-cover" />}
+              {image && <div className="photo-mark relative">
+                <BundledImage key={image} src={image} alt={selected.name} sizes="(min-width: 768px) 330px, 100vw" className="h-32 w-full rounded-md object-cover" />
+              </div>}
               <h3 className="mt-3 font-serif text-2xl font-semibold">{t(selected.name)}</h3>
               <p className="mt-1 text-sm leading-relaxed text-slate-700">{t(selected.description)}</p>
               <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-3 text-sm font-medium">

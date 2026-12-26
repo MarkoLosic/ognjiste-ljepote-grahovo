@@ -167,7 +167,25 @@ try {
     }
   }
 
+  // Without this, search engines that do not run scripts would only see the bundled photos.
+  let gallerySnapshot = null;
+  if (env.VITE_SUPABASE_URL && env.VITE_SUPABASE_PUBLISHABLE_KEY) {
+    try {
+      const fields = "id,title,description,image_url,created_at,seo_title,seo_description,alt_text" +
+        (legacyGallery ? "" : ",category") + (env.VITE_CLUB_CONTENT === "true" ? ",position,event_id" : "");
+      const response = await fetch(`${env.VITE_SUPABASE_URL}/rest/v1/gallery_images?select=${fields}&order=created_at.desc`, {
+        headers: { apikey: env.VITE_SUPABASE_PUBLISHABLE_KEY },
+        signal: AbortSignal.timeout(8000),
+      });
+      if (!response.ok) throw new Error(`Supabase returned ${response.status}`);
+      gallerySnapshot = { gallery: await response.json() };
+    } catch (error) {
+      console.warn("Gallery photos were unavailable during prerender:", error.message);
+    }
+  }
+
   const routes = [];
+  const pageImages = new Map();
   const template = legacyGallery
     ? baseHtml.replace("</head>", '<meta name="gallery-categories" content="automatic" /></head>')
     : baseHtml;
@@ -190,13 +208,21 @@ try {
       () => '<div id="root" data-prerendered="' + route + '">' + rendered + "</div>");
     const destination = path.join(outputDir, route.slice(1), "index.html");
     await mkdir(path.dirname(destination), { recursive: true });
-    await writeFile(destination, withBuildAssetUrls(html));
+    const finished = withBuildAssetUrls(html);
+    await writeFile(destination, finished);
     routes.push(route);
+    pageImages.set(route, [...finished.matchAll(/<img[^>]*? src="([^"]+)"/g)].map(match => match[1].replaceAll("&amp;", "&"))
+      .filter(src => !src.includes("/logo-small-")));
   }
 
   for (const [route, name] of Object.entries(pages)) {
-    const snapshot = route === "/" || route === "/aktivnosti" ? activitySnapshot : null;
-    await render(name, { initialData: snapshot ?? undefined }, pageMetadata(route, snapshot?.activities), snapshot);
+    if (route === "/galerija") {
+      const images = gallerySnapshot?.gallery;
+      await render(name, { initialImages: images }, pageMetadata(route, [], images), gallerySnapshot);
+    } else {
+      const snapshot = route === "/" || route === "/aktivnosti" ? activitySnapshot : null;
+      await render(name, { initialData: snapshot ?? undefined }, pageMetadata(route, snapshot?.activities), snapshot);
+    }
     console.log("Prerendered", route);
   }
 
@@ -204,7 +230,11 @@ try {
     await render("Aktivnost", { prerenderedActivity: activity, activityId: activity.id }, activityMetadata(activity), activity);
   }
   console.log("Prerendered", allActivities.length, "activity pages");
-  await generateDiscovery(outputDir, siteUrl, routes);
+  const [{ LOCAL_FAQ }, { mountains }, { detailedVillages }, { otherVillages }] = await Promise.all(
+    ["lib/seo", "data/mountains", "data/featuredVillages", "data/villages"].map(file => vite.ssrLoadModule("/src/" + file + ".ts")));
+  await generateDiscovery(outputDir, siteUrl, routes, pageImages, {
+    faq: LOCAL_FAQ, mountains, villages: detailedVillages, otherVillages, activities: allActivities,
+  });
 
   // Private pages and unknown paths must not inherit the homepage metadata or content.
   for (const [file, title] of [

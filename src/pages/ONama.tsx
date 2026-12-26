@@ -150,7 +150,7 @@ export default function ONama() {
           }} transition={{
             duration: 0.6,
             delay: 0.1
-          }}>
+          }} className="photo-mark relative">
               <BundledImage src={heroImage} alt="Pogled na Bosansko Grahovo" sizes="(min-width: 768px) 50vw, 100vw" loading="lazy" decoding="async" className="rounded-lg shadow-lg w-full h-[400px] object-cover" />
             </motion.div>
           </div>
