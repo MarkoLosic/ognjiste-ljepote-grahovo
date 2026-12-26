@@ -103,12 +103,6 @@
       1440
     ]
   },
-  "town-center": {
-    "width": 1024,
-    "widths": [
-      480
-    ]
-  },
   "uilica-mountain": {
     "width": 1824,
     "widths": [
@@ -123,18 +117,6 @@
       480,
       960,
       1440
-    ]
-  },
-  "village-1": {
-    "width": 800,
-    "widths": [
-      480
-    ]
-  },
-  "village-2": {
-    "width": 800,
-    "widths": [
-      480
     ]
   },
   "village-generic-1": {

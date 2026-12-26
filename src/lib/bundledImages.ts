@@ -57,8 +57,13 @@ export function uploadsSrcSet(webpSrc: string) {
   return buildSrcSet(uploadsManifest, base, webpSrc, (width) => `/uploads/${base}-${width}.webp`);
 }
 
-/** WebP sources generated for a bundled original JPG, if any. */
+/** WebP sources generated for a bundled or public/uploads original JPG, if any. */
 export function getBundledWebpSources(src: string): WebpSources | undefined {
+  const base = /^\/uploads\/([^/]+)\.jpg$/.exec(src)?.[1];
+  if (base && Object.prototype.hasOwnProperty.call(uploadsManifest, base)) {
+    const webpSrc = `/uploads/${base}.webp`;
+    return { webpSrc, webpSrcSet: uploadsSrcSet(webpSrc) };
+  }
   return webpByOriginal.get(src);
 }
 
@@ -80,5 +85,5 @@ export function getUploadedWebpSources(src: string): WebpSources | undefined {
 
 /** The URL a browser should download for a full-size view of `src`. */
 export function preferredFullImageUrl(src: string): string {
-  return webpByOriginal.get(src)?.webpSrc ?? src;
+  return getBundledWebpSources(src)?.webpSrc ?? src;
 }

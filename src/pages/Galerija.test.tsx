@@ -51,7 +51,9 @@ it("allows the admin to override an automatic category", async () => {
   expect(eq).toHaveBeenCalledWith("id", image.id);
   fireEvent.click(screen.getByRole("button", { name: "Priroda" }));
   expect(screen.getByRole("button", { name: image.title })).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "Sela" }));
+  // The only village photo moved, so its empty category is hidden.
+  expect(screen.queryByRole("button", { name: "Sela" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Grad" }));
   expect(screen.queryByRole("button", { name: image.title })).toBeNull();
 });
 
