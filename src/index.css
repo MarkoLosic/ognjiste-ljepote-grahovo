@@ -74,7 +74,7 @@
     --cream-dark: 40 20% 90%;
 
     /* Gradients */
-    --gradient-hero: linear-gradient(180deg, hsla(150, 35%, 28%, 0.7) 0%, hsla(30, 10%, 15%, 0.85) 100%);
+    --gradient-hero: linear-gradient(180deg, hsla(160, 30%, 12%, 0.25) 0%, hsla(160, 30%, 10%, 0.55) 50%, hsla(160, 25%, 8%, 0.7) 100%);
     --gradient-card: linear-gradient(135deg, hsla(0, 0%, 100%, 0.9) 0%, hsla(40, 33%, 96%, 0.95) 100%);
 
     /* Shadows */
@@ -149,7 +149,7 @@
     --cream: 40 20% 18%;
     --cream-dark: 40 15% 14%;
 
-    --gradient-hero: linear-gradient(180deg, hsla(150, 30%, 20%, 0.8) 0%, hsla(30, 10%, 8%, 0.9) 100%);
+    --gradient-hero: linear-gradient(180deg, hsla(160, 30%, 10%, 0.45) 0%, hsla(160, 30%, 8%, 0.65) 50%, hsla(160, 25%, 6%, 0.8) 100%);
     --gradient-card: linear-gradient(135deg, hsla(30, 10%, 14%, 0.95) 0%, hsla(30, 10%, 12%, 0.98) 100%);
 
     --shadow-soft: 0 4px 20px -4px hsla(0, 0%, 0%, 0.3);

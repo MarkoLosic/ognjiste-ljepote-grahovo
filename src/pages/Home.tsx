@@ -4,12 +4,15 @@ import { useLanguage } from "@/lib/language";
 import { Weather } from "@/components/Weather";
 import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
-import { ArrowRight, Mountain, Trees, Camera } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { Layout } from "@/components/layout/Layout";
 import { HeroButton } from "@/components/ui/HeroButton";
 import { LOCAL_FAQ, useSEO } from "@/lib/seo";
 import { pageMetadata } from "@/lib/pageMetadata";
 import heroImage from "@/assets/hero-mountains.jpg";
+import dinaraImage from "@/assets/dinara-new.jpg";
+import preodacImage from "@/assets/preodac.jpg";
+import koritaImage from "@/assets/korita.jpg";
 import { BundledImage } from "@/components/ui/BundledImage";
 import { LatestActivities } from "@/components/LatestActivities";
 import type { ActivitySnapshot } from "@/hooks/useActivities";
@@ -66,10 +69,14 @@ export default function Home({ initialData }: { initialData?: ActivitySnapshot }
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.8, delay: 0.6 }}
+            className="flex flex-wrap justify-center gap-4"
           >
             <HeroButton to="/galerija">
               {t("Istraži ljepote","Explore the gallery","Galerie entdecken")}
               <ArrowRight className="inline-block ml-2 h-5 w-5" />
+            </HeroButton>
+            <HeroButton to="/planine" variant="outline">
+              {t("Upoznaj planine","Discover the mountains","Berge entdecken")}
             </HeroButton>
           </motion.div>
         </div>
@@ -121,44 +128,49 @@ export default function Home({ initialData }: { initialData?: ActivitySnapshot }
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
             {[
               {
-                icon: Mountain,
+                image: dinaraImage,
                 title: t("Planine","Mountains","Berge"),
-                description: "Dinara i Šator nude nezaboravno planinarenje i poglede koji oduzimaju dah.",
+                description: t("Dinara i Šator nude nezaboravno planinarenje i poglede koji oduzimaju dah.","Dinara and Šator offer memorable hikes and breathtaking views.","Dinara und Šator bieten unvergessliche Wanderungen und atemberaubende Ausblicke."),
                 link: "/planine"
               },
               {
-                icon: Trees,
-                title: t("Priroda","Nature","Natur"),
-                description: "Netaknute šume, zelene doline i kristalno čisti potoci.",
+                image: preodacImage,
+                title: t("Grad i sela","Town & villages","Stadt und Dörfer"),
+                description: t("Upoznajte Bosansko Grahovo i okolna sela uz mapu i kratke opise.","Get to know Bosansko Grahovo and its villages with a map and short descriptions.","Lernen Sie Bosansko Grahovo und seine Dörfer mit Karte und kurzen Beschreibungen kennen."),
                 link: "/grad-i-sela"
               },
               {
-                icon: Camera,
+                image: koritaImage,
                 title: t("Galerija","Gallery","Galerie"),
-                description: "Pogledajte ljepote našeg kraja kroz fotografije naših posjetitelja.",
+                description: t("Pogledajte ljepote našeg kraja kroz fotografije naših posjetitelja.","See the beauty of our region through our visitors’ photos.","Entdecken Sie die Schönheit unserer Region auf Fotos unserer Besucher."),
                 link: "/galerija"
               }
             ].map((feature, index) => (
               <motion.div
-                key={feature.title}
+                key={feature.link}
                 initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ duration: 0.6, delay: index * 0.1 }}
               >
-                <Link 
-                  to={feature.link}
-                  className="block card-nature p-8 text-center group"
-                >
-                  <div className="w-16 h-16 mx-auto mb-6 rounded-full bg-primary/10 flex items-center justify-center group-hover:bg-primary/20 transition-colors">
-                    <feature.icon className="h-8 w-8 text-primary" />
+                <Link to={feature.link} className="block h-full card-nature overflow-hidden group">
+                  <div className="photo-mark relative aspect-[16/10] overflow-hidden bg-muted/20">
+                    <BundledImage
+                      src={feature.image}
+                      alt=""
+                      sizes="(min-width: 768px) 33vw, calc(100vw - 2rem)"
+                      className="h-full w-full object-cover transition-transform duration-300 motion-safe:group-hover:scale-105"
+                    />
                   </div>
-                  <h3 className="font-serif text-xl font-semibold text-foreground mb-3">
-                    {feature.title}
-                  </h3>
-                  <p className="text-muted-foreground text-sm leading-relaxed">
-                    {feature.description}
-                  </p>
+                  <div className="p-6">
+                    <h3 className="mb-2 flex items-center justify-between gap-3 font-serif text-2xl font-semibold text-foreground group-hover:text-forest">
+                      {feature.title}
+                      <ArrowRight aria-hidden="true" className="h-5 w-5 shrink-0 text-forest transition-transform motion-safe:group-hover:translate-x-1" />
+                    </h3>
+                    <p className="leading-relaxed text-muted-foreground">
+                      {feature.description}
+                    </p>
+                  </div>
                 </Link>
               </motion.div>
             ))}
@@ -198,7 +210,7 @@ export default function Home({ initialData }: { initialData?: ActivitySnapshot }
               {t("Imate pitanje?","Have a question?","Haben Sie Fragen?")}
             </h2>
             <p className="text-primary-foreground/80 mb-8 max-w-xl mx-auto">
-              Kontaktirajte nas i saznajte više o našem kraju i mogućnostima za posjet.
+              {t("Kontaktirajte nas i saznajte više o našem kraju i mogućnostima za posjet.","Contact us to learn more about our region and planning a visit.","Kontaktieren Sie uns und erfahren Sie mehr über unsere Region und Besuchsmöglichkeiten.")}
             </p>
             <HeroButton to="/o-nama#kontakt" variant="outline">
               {t("Kontaktirajte nas","Contact us","Kontakt")}

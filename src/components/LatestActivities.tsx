@@ -1,9 +1,11 @@
 import { ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import { BundledImage } from "@/components/ui/BundledImage";
+import { useLanguage } from "@/lib/language";
 import { formatActivityDate, useActivities, type ActivitySnapshot } from "@/hooks/useActivities";
 
 export function LatestActivities({ initialData }: { initialData?: ActivitySnapshot }) {
+  const { t } = useLanguage();
   const { data, isPending, isError, refetch } = useActivities(1, initialData);
   const activities = data?.activities.slice(0, 3) ?? [];
 
@@ -11,9 +13,9 @@ export function LatestActivities({ initialData }: { initialData?: ActivitySnapsh
     <section className="bg-background py-14 md:py-20" aria-labelledby="latest-title">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
         <div className="mb-7 flex flex-wrap items-center justify-between gap-x-5 gap-y-2">
-          <h2 id="latest-title" className="font-serif text-3xl font-semibold md:text-4xl">Najnovije aktivnosti</h2>
+          <h2 id="latest-title" className="font-serif text-3xl font-semibold md:text-4xl">{t("Najnovije aktivnosti","Latest activities","Neueste Aktivitäten")}</h2>
           <Link to="/aktivnosti" className="inline-flex items-center gap-2 py-2 font-medium text-forest hover:underline">
-            Sve aktivnosti <ArrowRight size={18} />
+            {t("Sve aktivnosti","All activities","Alle Aktivitäten")} <ArrowRight size={18} />
           </Link>
         </div>
         {isPending ? (
@@ -24,7 +26,14 @@ export function LatestActivities({ initialData }: { initialData?: ActivitySnapsh
             <button type="button" className="font-medium text-forest underline" onClick={() => void refetch()}>Pokušaj ponovo</button>
           </p>
         ) : !activities.length ? (
-          <p className="text-slate-700">Još nema objavljenih aktivnosti.</p>
+          <div className="text-slate-700">
+            <p>{t("Još nema objavljenih aktivnosti.","No activities have been published yet.","Es wurden noch keine Aktivitäten veröffentlicht.")}</p>
+            <p className="mt-2">
+              {t("Do tada nas pratite na mrežama:","Until then, follow us on:","Folgen Sie uns bis dahin auf:")}{" "}
+              <a className="font-medium text-forest underline" href="https://www.facebook.com/Ognjiste.Bosansko.Grahovo/" target="_blank" rel="noopener noreferrer">Facebook</a>{" · "}
+              <a className="font-medium text-forest underline" href="https://www.instagram.com/ognjiste.bosansko.grahovo/" target="_blank" rel="noopener noreferrer">Instagram</a>
+            </p>
+          </div>
         ) : (
           <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
             {activities.map(activity => (

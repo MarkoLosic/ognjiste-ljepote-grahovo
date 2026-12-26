@@ -1,5 +1,6 @@
 import { useInView, useReducedMotion, animate } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { places } from "@/data/places";
 import { useLanguage } from "@/lib/language";
 import { useClub } from "@/hooks/useClub";
@@ -35,21 +36,21 @@ export function RegionStats() {
   const projects = entries.filter((e) => e.kind === "project").length;
   return (
     <div className="container mx-auto flex flex-wrap items-center justify-center gap-x-10 gap-y-3 px-4 py-6 text-forest">
-      <a href="/grad-i-sela#mapa">
+      <Link className="py-2 hover:underline" to="/grad-i-sela#mapa">
         <Count value={places.length} /> {t("lokacija na mapi", "mapped places", "Orte auf der Karte")}
-      </a>
-      <a href="/planine">
+      </Link>
+      <Link className="py-2 hover:underline" to="/planine">
         <Count value={places.filter((p) => p.kind === "Planina").length} /> {t("planina", "mountains", "Berge")}
-      </a>
+      </Link>
       {trails > 0 && (
-        <a href="/planine#staze">
+        <Link className="py-2 hover:underline" to="/planine#staze">
           {t("Staze", "Trails", "Wege")} · <Count value={trails} />
-        </a>
+        </Link>
       )}
       {projects > 0 && (
-        <a href="/o-nama#podrska">
+        <Link className="py-2 hover:underline" to="/o-nama#podrska">
           {t("Projekti", "Projects", "Projekte")} · <Count value={projects} />
-        </a>
+        </Link>
       )}
     </div>
   );
