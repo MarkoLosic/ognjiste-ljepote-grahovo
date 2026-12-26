@@ -14,6 +14,7 @@ import Galerija from "./pages/Galerija";
 import Aktivnosti from "./pages/Aktivnosti";
 import Aktivnost from "./pages/Aktivnost";
 import ONama from "./pages/ONama";
+import Privatnost from "./pages/Privatnost";
 import Login from "./pages/Login";
 import NotFound from "./pages/NotFound";
 import { CyrillicText } from "@/components/CyrillicText";
@@ -59,6 +60,7 @@ const App = () => (
             <Route path="/aktivnosti" element={<Aktivnosti />} />
             <Route path="/aktivnosti/:activityId" element={<Aktivnost />} />
             <Route path="/o-nama" element={<ONama />} />
+            <Route path="/privatnost" element={<Privatnost />} />
             <Route path="/login" element={<Login />} />
             <Route path="/admin" element={
               <Suspense fallback={<p role="status">Učitavanje...</p>}>

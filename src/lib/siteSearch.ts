@@ -27,6 +27,7 @@ const pages = [
   ["Aktivnosti", "/aktivnosti", "izleti akcije događaji"],
   ["O nama", "/o-nama", "planinarsko ekološko društvo naša priča Ognjište"],
   ["Kontakt", "/o-nama#kontakt", "poruka email telefon adresa"],
+  ["Privatnost", "/privatnost", "podaci brisanje kolačići statistika"],
   ["Česta pitanja", "/#local-faq-title", LOCAL_FAQ.map(item => item.question + " " + item.answer).join(" ")],
 ];
 

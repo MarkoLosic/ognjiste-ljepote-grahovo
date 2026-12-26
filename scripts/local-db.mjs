@@ -26,11 +26,13 @@ create table public.activities(id uuid primary key, title text);
 insert into auth.users values ('00000000-0000-4000-8000-000000000001');
 `);
   for (const file of [
+    "20261220000100_contact_messages",
     "20261221000100_events",
     "20261221000200_event_decision_email",
     "20261221000300_waitlist_reminders",
     "20261222000200_club_content",
     "20261222000300_event_push",
+    "20261226000100_form_limits",
   ]) {
     await run(readFileSync("supabase/migrations/" + file + ".sql", "utf8"));
   }

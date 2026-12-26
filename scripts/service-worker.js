@@ -20,7 +20,7 @@ self.addEventListener("fetch", (event) => {
     return;
   if (request.mode === "navigate") {
     if (
-      !["/", "/planine", "/grad-i-sela", "/ostala-sela", "/o-nama", "/galerija", "/aktivnosti"].includes(
+      !["/", "/planine", "/grad-i-sela", "/ostala-sela", "/o-nama", "/galerija", "/aktivnosti", "/privatnost"].includes(
         url.pathname,
       )
     )

@@ -22,7 +22,8 @@ const pages = {
   "/planine": "Planine",
   "/galerija": "Galerija",
   "/aktivnosti": "Aktivnosti",
-  "/o-nama": "ONama"
+  "/o-nama": "ONama",
+  "/privatnost": "Privatnost"
 };
 
 function escapeHtml(value) {

@@ -41,6 +41,11 @@ const pages = {
     description: "Upoznajte Planinarsko Ekološko Društvo Ognjište Bosansko Grahovo. Pronađite adresu, telefon i e-mail ili pošaljite poruku društvu.",
     type: "AboutPage",
   },
+  "/privatnost": {
+    title: "Privatnost — Ognjište Bosansko Grahovo",
+    description: "Koje podatke prikuplja sajt društva Ognjište Bosansko Grahovo, zašto ih koristi, ko ih vidi i kako možete zatražiti brisanje.",
+    type: "WebPage",
+  },
 };
 
 type Path = keyof typeof pages;
@@ -81,7 +86,7 @@ function graph(path: string, title: string, description: string, type: string, e
   const page = {
     "@type": type, "@id": url + "#webpage", url, name: title, description, inLanguage: "bs-BA",
     publisher, isPartOf: { "@id": WEBSITE_SCHEMA["@id"] },
-    about: path === "/o-nama" ? publisher : town,
+    about: path === "/o-nama" || path === "/privatnost" ? publisher : town,
     breadcrumb: path === "/" ? undefined : { "@id": breadcrumb["@id"] },
     mainEntity: entities.length ? entities : undefined,
   };

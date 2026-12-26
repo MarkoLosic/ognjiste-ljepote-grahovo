@@ -16,7 +16,7 @@ export default {
   	extend: {
   		fontFamily: {
   			serif: [
-  				'Crimson Pro',
+  				'Crimson Pro Variable',
   				'ui-serif',
   				'Georgia',
   				'Cambria',
@@ -25,7 +25,7 @@ export default {
   				'serif'
   			],
   			sans: [
-  				'DM Sans',
+  				'DM Sans Variable',
   				'ui-sans-serif',
   				'system-ui',
   				'-apple-system',

@@ -59,5 +59,40 @@ await assert.rejects(run("select * from event_subscriptions"));
 await row("select unfollow_event($1)", result.token);
 await run("reset role");
 assert.equal((await row("select count(*) from event_subscriptions")).count, 0);
+
+// Form limits. PostgREST exposes request headers through this setting.
+const from = (headers) => db.query("select set_config('request.headers',$1,false)", [JSON.stringify(headers)]);
+const send = () =>
+  run("insert into contact_messages(name,email,subject,message) values ('Ana','ana@example.invalid','Upit','Tekst')");
+const limited = (error) => error.code === "PT429" && error.message === "rate_limited";
+await run("set role anon");
+await from({ "cf-connecting-ip": "192.0.2.1" });
+for (let i = 0; i < 5; i++) await send();
+await assert.rejects(send(), limited);
+// Changing a header the visitor controls does not help.
+await from({ "cf-connecting-ip": "192.0.2.1", "x-forwarded-for": "198.51.100.7" });
+await assert.rejects(send(), limited);
+await from({ "cf-connecting-ip": "192.0.2.2" });
+await send();
+await assert.rejects(run("select * from form_limits.attempts"));
+await run("reset role");
+assert.equal((await row("select count(*) from contact_messages")).count, 6);
+assert.equal((await row("select count(*) from form_limits.attempts where sender like '%192.0.2%'")).count, 0);
+await run("update form_limits.attempts set at = at - interval '61 minutes'; set role anon");
+await from({ "cf-connecting-ip": "192.0.2.1" });
+await send();
+await run("reset role");
+assert.equal((await row("select count(*) from form_limits.attempts")).count, 1);
+await run("set role anon");
+await from({});
+for (let i = 0; i < 39; i++) await send();
+await assert.rejects(send(), limited);
+// Registrations are counted separately, and repeated addresses count as attempts too.
+await from({ "cf-connecting-ip": "192.0.2.1" });
+for (let i = 0; i < 20; i++) await request("same@example.invalid");
+await assert.rejects(request("same@example.invalid"), limited);
+await assert.rejects(row("select register_for_event($1,'Klijent','x@example.invalid')", event.id), limited);
+await from({ "cf-connecting-ip": "192.0.2.3" });
+assert.equal((await request("other@example.invalid")).state, "received");
 await db.close();
-console.log("Passed publication, roles, audit, duplicate, waitlist, cancellation and push storage checks");
+console.log("Passed publication, roles, audit, duplicate, waitlist, cancellation, push storage and form limit checks");

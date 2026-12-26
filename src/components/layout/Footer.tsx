@@ -16,6 +16,7 @@ const quickLinks = [
   { href: "/galerija", label: "Galerija" },
   { href: "/aktivnosti", label: "Aktivnosti" },
   { href: "/o-nama", label: "O nama" },
+  { href: "/privatnost", label: "Privatnost" },
 ];
 
 export function Footer() {
@@ -24,7 +25,7 @@ export function Footer() {
   const extra:Record<string,[string,string]> = {
     "Mapa kraja":["Map","Karte"], "Vremenska prognoza":["Weather","Wetter"],
     "Planinarske staze":["Hiking trails","Wanderwege"], "Turistički vodič":["Visitor guide","Reiseführer"],
-    "Podrška društvu":["Support us","Unterstützen"]
+    "Podrška društvu":["Support us","Unterstützen"], "Privatnost":["Privacy","Datenschutz"]
   };
   const label = (item:typeof quickLinks[number]) => {
     const link = navigation.find(n=>n.href===item.href);

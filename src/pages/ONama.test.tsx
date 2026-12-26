@@ -57,6 +57,26 @@ describe("Kontakt forma", () => {
     expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: "Popunite sva polja" }));
   });
 
+  it("stops a bot that fills in the hidden field", () => {
+    const { container } = render(<ONama />);
+    fireEvent.change(container.querySelector('[name="ostavite_prazno"]'), { target: { value: "spam" } });
+    for (const label of ["Ime i prezime", "Email", "Naslov", "Poruka"]) {
+      fireEvent.change(screen.getByLabelText(label), { target: { value: "bot@example.org" } });
+    }
+    fireEvent.click(screen.getByRole("button", { name: "Pošalji" }));
+    expect(insert).not.toHaveBeenCalled();
+    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: "Poruka nije poslana" }));
+  });
+
+  it("explains the submission limit and keeps the message", async () => {
+    insert.mockResolvedValue({ error: { code: "PT429", message: "rate_limited" } });
+    submit();
+    await waitFor(() => expect(toast).toHaveBeenCalledWith(
+      expect.objectContaining({ description: expect.stringContaining("Previše poruka") })));
+    expect(screen.getByLabelText("Poruka")).toHaveValue("  Test poruka  ");
+    expect(invoke).not.toHaveBeenCalled();
+  });
+
   it("keeps input and enables retry after a failed insert", async () => {
     insert.mockRejectedValue(new Error("offline"));
     submit();

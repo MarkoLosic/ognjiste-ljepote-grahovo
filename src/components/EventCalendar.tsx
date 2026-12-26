@@ -1,6 +1,7 @@
 import { useLanguage } from "@/lib/language";
 import { EventTools } from "./EventTools";
 import { clubEnabled } from "@/lib/club";
+import { Honeypot, isBot, isRateLimited, PrivacyLink } from "./Honeypot";
 import { lazy, Suspense, useEffect, useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { format, isSameMonth } from "date-fns";
@@ -32,6 +33,7 @@ function RegistrationForm({ event, unavailable }: RegistrationProps) {
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (state !== "open" || unavailable || availability(event)) return;
+    if (isBot(e.currentTarget)) return setError("Prijava nije poslana. Javite se organizatoru.");
     const values = new FormData(e.currentTarget);
     const name = String(values.get("name")).trim();
     const email = String(values.get("email")).trim();
@@ -44,7 +46,8 @@ function RegistrationForm({ event, unavailable }: RegistrationProps) {
     const data = typeof result.data === "string" ? result.data : result.data?.state;
     if (!error && result.data && typeof result.data === "object") setReceipt(result.data.receipt ?? "");
     if (error || (data !== "received" && data !== "waitlisted")) {
-      setError(error ? "Prijava nije poslana. Provjerite podatke i pokušajte ponovo."
+      setError(isRateLimited(error) ? "Previše prijava u kratkom vremenu. Pokušajte ponovo za sat vremena."
+        : error ? "Prijava nije poslana. Provjerite podatke i pokušajte ponovo."
         : data === "full" ? "Sva mjesta su popunjena." : "Prijave su zatvorene.");
       setState("open");
       if (!error) void client.invalidateQueries({ queryKey: ["events"] });
@@ -79,9 +82,10 @@ function RegistrationForm({ event, unavailable }: RegistrationProps) {
     </div>
   );
   return (
-    <form onSubmit={submit} className="max-w-xl space-y-4 border-t pt-4">
+    <form onSubmit={submit} className="relative max-w-xl space-y-4 border-t pt-4">
       {waiting && <p className="font-medium">Prijava na listu čekanja ne garantuje mjesto.</p>}
-      <p className="text-sm">{t("Organizator odobrava svaku prijavu. Ime i e-mail koristimo za organizaciju događaja, obavještenje o odluci i podsjetnik prije polaska. Spisak vide samo administratori društva.","The organizer approves each request. Only club administrators see names and emails for organizing the event, decisions and reminders.","Der Veranstalter bestätigt jede Anfrage. Nur die Vereinsverwaltung sieht Namen und E-Mail-Adressen für Organisation, Entscheidungen und Erinnerungen.")}</p>
+      <p className="text-sm">{t("Organizator odobrava svaku prijavu. Ime i e-mail koristimo za organizaciju događaja, obavještenje o odluci i podsjetnik prije polaska. Spisak vide samo administratori društva.","The organizer approves each request. Only club administrators see names and emails for organizing the event, decisions and reminders.","Der Veranstalter bestätigt jede Anfrage. Nur die Vereinsverwaltung sieht Namen und E-Mail-Adressen für Organisation, Entscheidungen und Erinnerungen.")}{" "}<PrivacyLink>{t("Privatnost","Privacy","Datenschutz")}</PrivacyLink></p>
+      <Honeypot />
       <fieldset disabled={state === "saving"} className="grid gap-4 sm:grid-cols-2">
         <label className="text-sm font-medium">{t("Ime i prezime","Full name","Vor- und Nachname")}
           <Input className="mt-1 bg-card" required name="name" autoComplete="name" minLength={2} maxLength={120} />

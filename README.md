@@ -11,7 +11,7 @@ npm install
 npm run dev
 ```
 
-Create `.env.local` with the Supabase project URL and publishable key:
+Copy `.env.example` to `.env` and fill in the Supabase project URL and publishable key. The file is ignored by git, so each computer and the hosting provider keep their own values:
 
 ```env
 VITE_SUPABASE_URL=https://your-project.supabase.co
@@ -29,6 +29,12 @@ Contact form submissions are stored in Supabase and visible in the admin panel. 
 supabase secrets set RESEND_API_KEY=your-resend-api-key RESEND_FROM_EMAIL='Ognjište <notifications@your-verified-domain.example>'
 supabase functions deploy notify-contact-message
 ```
+
+## Form limits
+
+`20261226000100_form_limits.sql` limits contact messages to 5 per hour from one address and 40 in total, and event registrations to 20 and 200. Change the numbers in the two triggers at the end of the file by adding a new migration. It requires the contact and events migrations and works with or without the club content migration. Salted hashes of addresses are deleted by the first accepted submission after they are an hour old. Both forms also have a hidden field that stops simple bots before anything is sent.
+
+The privacy page at `/privatnost` describes this and the other stored data. Update it when the data, services or retention change.
 
 ## Production build
 

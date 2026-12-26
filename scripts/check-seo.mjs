@@ -6,7 +6,7 @@ import { JSDOM } from "jsdom";
 const read = name => readFile("dist/" + name, "utf8");
 const sitemap = new JSDOM(await read("sitemap.xml"), { contentType: "text/xml" });
 const urls = Array.from(sitemap.window.document.querySelectorAll("loc"), loc => new URL(loc.textContent));
-assert.ok(urls.length >= 7);
+assert.ok(urls.length >= 8);
 const base = urls[0].origin;
 const paths = new Set(urls.map(url => url.pathname));
 assert.equal(paths.size, urls.length);

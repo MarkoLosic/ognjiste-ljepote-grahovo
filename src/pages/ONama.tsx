@@ -1,3 +1,4 @@
+import { Honeypot, isBot, isRateLimited, PrivacyLink } from "@/components/Honeypot";
 import {localPreview} from "@/lib/club";
 import { useLanguage } from "@/lib/language";
 import { Support } from "@/components/ClubSections";
@@ -45,14 +46,21 @@ export default function ONama() {
       return;
     }
 
+    if (isBot(e.currentTarget as HTMLFormElement)) {
+      toast({ title: "Poruka nije poslana", description: "Pišite nam na ognjistebosanskograhovo@gmail.com.", variant: "destructive" });
+      return;
+    }
+
     setSending(true);
     // Visitors can insert messages, but only admins may read them back.
     const messageId = crypto.randomUUID?.();
     try {
       const { error } = await supabase.from("contact_messages").insert({ id: messageId, ...message });
       if (error) throw error;
-    } catch {
-      toast({ title: "Poruka nije poslana", description: "Pokušajte ponovo kasnije.", variant: "destructive" });
+    } catch (error) {
+      toast({ title: "Poruka nije poslana", description: isRateLimited(error)
+        ? "Previše poruka u kratkom vremenu. Pokušajte ponovo za sat vremena ili nas pozovite."
+        : "Pokušajte ponovo kasnije.", variant: "destructive" });
       return;
     } finally {
       setSending(false);
@@ -173,7 +181,7 @@ export default function ONama() {
               </p>
             </div>
 
-            <motion.form onSubmit={handleSubmit} className="bg-card rounded-xl p-6 md:p-8 shadow-lg space-y-6" initial={{
+            <motion.form onSubmit={handleSubmit} className="relative bg-card rounded-xl p-6 md:p-8 shadow-lg space-y-6" initial={{
             opacity: 0,
             y: 20
           }} whileInView={{
@@ -218,6 +226,11 @@ export default function ONama() {
                     <Label htmlFor="message">{t("Poruka","Message","Nachricht")}</Label>
                     <Textarea id="message" disabled={sending} maxLength={5000} name="message" placeholder="Vaša poruka..." rows={5} value={formData.message} onChange={handleChange} required className="bg-background resize-none" />
                   </div>
+                  <Honeypot />
+                  <p className="text-sm text-muted-foreground">
+                    {t("Podatke koristimo samo da vam odgovorimo.","We use your details only to reply to you.","Wir verwenden Ihre Angaben nur, um Ihnen zu antworten.")}{" "}
+                    <PrivacyLink>{t("Privatnost","Privacy","Datenschutz")}</PrivacyLink>
+                  </p>
                   <Button type="submit" disabled={sending} className="w-full bg-primary text-primary-foreground hover:bg-primary/90 gap-2">
                     {sending ? "Slanje..." : <><Send className="h-4 w-4" /> {t("Pošalji","Send","Senden")}</>}
                   </Button>

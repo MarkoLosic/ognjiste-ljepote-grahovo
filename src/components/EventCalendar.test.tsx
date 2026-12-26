@@ -258,3 +258,20 @@ it("blocks printing an incomplete roster until the counts agree", async () => {
   expect(screen.getByText(/Sačekajte osvježavanje/)).toBeVisible();
   expect(screen.queryByText("Odobreni učesnici (2)")).toBeNull();
 });
+
+it("stops bots and explains the registration limit", async () => {
+  show(<EventCalendar />);
+  fireEvent.click(await screen.findByRole("button", { name: /Prijavi se za/ }));
+  const trap = document.querySelector<HTMLInputElement>('[name="ostavite_prazno"]');
+  fireEvent.change(trap, { target: { value: "spam" } });
+  fireEvent.change(screen.getByLabelText("Ime i prezime"), { target: { value: "Ana" } });
+  fireEvent.change(screen.getByLabelText("E-mail"), { target: { value: "ana@example.org" } });
+  fireEvent.click(screen.getByRole("button", { name: "Pošalji prijavu" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("Javite se organizatoru");
+  expect(api.rpc).not.toHaveBeenCalled();
+
+  fireEvent.change(trap, { target: { value: "" } });
+  api.rpc.mockResolvedValue({ data: null, error: { code: "PT429" } });
+  fireEvent.click(screen.getByRole("button", { name: "Pošalji prijavu" }));
+  expect(await screen.findByText(/Previše prijava/)).toBeVisible();
+});
