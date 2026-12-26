@@ -57,6 +57,7 @@ export function Preferences() {
           {Object.entries(languages).map(([key, name]) => (
             <Button
               key={key}
+              translate="no"
               aria-pressed={language === key}
               variant={language === key ? "default" : "outline"}
               onClick={() => setLanguage(key as Language)}

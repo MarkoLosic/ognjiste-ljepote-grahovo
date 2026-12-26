@@ -167,7 +167,7 @@ export function EventRegistrations({ event, close }: { event: ClubEvent; close: 
             {visible.map(({ person, index }) => (
               <li key={person.id} className="flex min-w-0 flex-wrap items-center justify-between gap-3 py-4">
                 <div className="min-w-0 break-words">
-                  <p className="font-semibold">{person.name}</p>
+                  <p translate="no" className="font-semibold">{person.name}</p>
                   <a className="text-sm text-forest underline" href={"mailto:" + encodeURIComponent(person.email).replace("%40", "@") + "?subject=" + encodeURIComponent(event.title)}>{person.email}</a>
                   <p className="mt-1 text-sm">{person.status === "pending" && showQueue
                     ? index === 0 && mayApprove ? "Prvi na redu za slobodno mjesto" : "Lista čekanja · " + (index + 1) + ". mjesto"

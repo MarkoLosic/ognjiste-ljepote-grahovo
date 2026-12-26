@@ -16,6 +16,7 @@ import Aktivnost from "./pages/Aktivnost";
 import ONama from "./pages/ONama";
 import Login from "./pages/Login";
 import NotFound from "./pages/NotFound";
+import { CyrillicText } from "@/components/CyrillicText";
 import { PageViewTracker } from "@/components/analytics/PageViewTracker";
 
 const queryClient = new QueryClient();
@@ -42,6 +43,7 @@ const App = () => (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
       <AuthProvider>
+        <CyrillicText />
         <Toaster />
         <Sonner />
         <BrowserRouter>

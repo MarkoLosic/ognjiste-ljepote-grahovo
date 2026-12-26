@@ -6,11 +6,34 @@ const alphabet = Object.fromEntries(
   Array.from("abcčćdđefghijklmnoprsštuvzž").map((letter, i) => [letter, "абцчћдђефгхијклмнопрсштувзж"[i]]),
 );
 Object.assign(alphabet, { nj: "њ", lj: "љ", dž: "џ" });
+// Units, formats and brand names that Serbian also writes in Latin script.
+const latinWords = new Set(
+  ("c m km cm mm kg h mb gb gpx gps qr ics pdf csv jpg jpeg png webp email e-mail facebook instagram viber " +
+    "google maps leaflet openstreetmap open-meteo open meteo supabase vercel iban swift").split(" "),
+);
+// Letters that belong to separate syllables, so they are not the single letters њ and џ.
+const separateLetters = /(in)(j)(?=ekc|ekt)|(kon)(j)(?=ug|unk)|(nad|pod)(ž)/gi;
 export function cyrillic(value: string) {
-  return value.replace(/https?:\/\/\S+|\S+@\S+|GPX|GPS|QR|[A-Z]{2,}\d+|nj|lj|dž|[a-zčćđšž]/gi, (part) => {
-    const mapped = alphabet[part.toLowerCase()];
-    return mapped ? (part[0] === part[0].toUpperCase() ? mapped.toUpperCase() : mapped) : part;
-  });
+  return value.replace(
+    /https?:\/\/\S+|\S+@\S+|(?:[\w-]+\.)+(?:com|org|net|ba|rs|hr)\b\S*|CC BY(?:-[A-Z]+)*|km\/h|e-mail(?!\p{L})|open-meteo|[\p{L}\d]+/giu,
+    (word) => {
+      if (
+        /[@/.]/.test(word) ||
+        /[qwxy]/i.test(word) ||
+        /^[IVX]{2,}$/.test(word) ||
+        /^[A-Z]{2,}\d+$/.test(word) ||
+        latinWords.has(word.toLowerCase())
+      )
+        return word;
+      return word
+        .replace(separateLetters, (match) => match.slice(0, -1) + "\u200b" + match.slice(-1))
+        .replace(/nj|lj|dž|[a-zčćđšž]/gi, (part) => {
+          const mapped = alphabet[part.toLowerCase()];
+          return part[0] === part[0].toUpperCase() ? mapped.toUpperCase() : mapped;
+        })
+        .replace(/\u200b/g, "");
+    },
+  );
 }
 const key = "ognjiste-language";
 let session: Language | undefined;

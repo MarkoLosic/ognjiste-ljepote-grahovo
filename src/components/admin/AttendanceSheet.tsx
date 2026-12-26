@@ -29,7 +29,7 @@ export const AttendanceSheet = memo(function AttendanceSheet({ event, approved }
           </thead>
           <tbody>
             {participants.map(({ id, name }, index) => (
-              <tr key={id}><td>{index + 1}.</td><td>{name}</td><td /></tr>
+              <tr key={id}><td>{index + 1}.</td><td translate="no">{name}</td><td /></tr>
             ))}
           </tbody>
         </table>
