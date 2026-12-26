@@ -84,6 +84,29 @@ const assetUrls = new Map(
     .filter(([source]) => source.startsWith("src/assets/"))
     .map(([source, entry]) => [`/${source}`, `/${entry.file}`]),
 );
+// Each page is a separate file. Announce it in the HTML, so the browser downloads it
+// together with the main script instead of after it.
+function pageFiles(html, name) {
+  const tags = [];
+  const seen = new Set();
+  function add(key) {
+    if (seen.has(key)) return;
+    seen.add(key);
+    const entry = buildManifest[key];
+    if (!entry) throw new Error("No build file for " + key);
+    if (!html.includes('"/' + entry.file + '"')) tags.push('<link rel="modulepreload" crossorigin href="/' + entry.file + '">');
+    for (const css of entry.css ?? []) {
+      const tag = '<link rel="stylesheet" crossorigin href="/' + css + '">';
+      if (!html.includes('"/' + css + '"') && !tags.includes(tag)) tags.push(tag);
+    }
+    entry.imports?.forEach(add);
+  }
+  // Rollup may merge a page with code it shares, and then lists it by name only.
+  const source = "src/pages/" + name + ".tsx";
+  add(buildManifest[source] ? source
+    : Object.keys(buildManifest).find((key) => buildManifest[key].isDynamicEntry && buildManifest[key].name === name) ?? source);
+  return html.replace("</head>", () => tags.join("\n    ") + "\n  </head>");
+}
 function withBuildAssetUrls(html) {
   const result = html.replace(/\/src\/assets\/[^\s"'),]+/g, (url) => assetUrls.get(url) ?? url);
   const missing = result.match(/\/src\/assets\/[^\s"'),]+/g);
@@ -149,11 +172,13 @@ try {
     ? baseHtml.replace("</head>", '<meta name="gallery-categories" content="automatic" /></head>')
     : baseHtml;
 
-  async function render(Page, props, metadata, snapshot) {
+  async function render(name, props, metadata, snapshot) {
+    const { default: Page } = await vite.ssrLoadModule("/src/pages/" + name + ".tsx");
     const route = metadata.path;
     const queryClient = new QueryClient();
     const content = React.createElement(StaticRouter, { location: route },
-      React.createElement(PageViewTracker), React.createElement(Page, props));
+      React.createElement(PageViewTracker),
+      React.createElement(React.Suspense, null, React.createElement(Page, props)));
     const rendered = renderToString(
       React.createElement(QueryClientProvider, { client: queryClient },
         React.createElement(TooltipProvider, null,
@@ -161,7 +186,7 @@ try {
             React.createElement(ToastViewport), React.createElement(SonnerToaster), content))),
     );
     queryClient.clear();
-    const html = head(template, metadata, snapshot).replace('<div id="root"></div>',
+    const html = head(pageFiles(template, name), metadata, snapshot).replace('<div id="root"></div>',
       () => '<div id="root" data-prerendered="' + route + '">' + rendered + "</div>");
     const destination = path.join(outputDir, route.slice(1), "index.html");
     await mkdir(path.dirname(destination), { recursive: true });
@@ -171,14 +196,12 @@ try {
 
   for (const [route, name] of Object.entries(pages)) {
     const snapshot = route === "/" || route === "/aktivnosti" ? activitySnapshot : null;
-    const { default: Page } = await vite.ssrLoadModule("/src/pages/" + name + ".tsx");
-    await render(Page, { initialData: snapshot ?? undefined }, pageMetadata(route, snapshot?.activities), snapshot);
+    await render(name, { initialData: snapshot ?? undefined }, pageMetadata(route, snapshot?.activities), snapshot);
     console.log("Prerendered", route);
   }
 
-  const { default: ActivityPage } = await vite.ssrLoadModule("/src/pages/Aktivnost.tsx");
   for (const activity of allActivities) {
-    await render(ActivityPage, { prerenderedActivity: activity, activityId: activity.id }, activityMetadata(activity), activity);
+    await render("Aktivnost", { prerenderedActivity: activity, activityId: activity.id }, activityMetadata(activity), activity);
   }
   console.log("Prerendered", allActivities.length, "activity pages");
   await generateDiscovery(outputDir, siteUrl, routes);

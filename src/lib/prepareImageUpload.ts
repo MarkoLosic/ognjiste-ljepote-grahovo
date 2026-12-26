@@ -6,7 +6,7 @@
  * images get no separate WebP variants, so this file *is* the original.
  * Anything that cannot be decoded or would not get smaller is returned as is.
  */
-const MAX_DIMENSION = 2400;
+const MAX_DIMENSION = 1920;
 const SKIP_BELOW_BYTES = 400 * 1024;
 const WEBP_QUALITY = 0.82;
 const JPEG_QUALITY = 0.85;

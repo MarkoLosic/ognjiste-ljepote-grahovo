@@ -39,7 +39,7 @@ export async function uploadPhoto(file: File, category?: string) {
   const extension = upload.name.split(".").pop()?.toLowerCase();
   const path = `images/${crypto.randomUUID()}.${extension}`;
   const bucket = supabase.storage.from("gallery");
-  const { error } = await bucket.upload(path, upload, { cacheControl: "3600", upsert: false });
+  const { error } = await bucket.upload(path, upload, { cacheControl: "2592000", upsert: false });
   if (error) throw error;
   const { data, error: insertError } = await supabase.from("gallery_images").insert({
     title: file.name.replace(/\.[^.]+$/, "") || null,

@@ -11,6 +11,7 @@
     "build": "vite build && node scripts/prerender-pages.mjs && node scripts/build-offline.mjs",
     "build:dev": "vite build --mode development",
     "images": "node scripts/optimize-images.mjs",
+    "gallery:shrink": "node scripts/shrink-gallery.mjs",
     "lint": "eslint .",
     "preview": "vite preview",
     "test": "vitest run",

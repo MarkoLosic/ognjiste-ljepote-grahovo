@@ -210,7 +210,7 @@ export default function AdminDashboard() {
 
       const { error: uploadError } = await supabase.storage
         .from("activities")
-        .upload(filePath, uploadFile);
+        .upload(filePath, uploadFile, { cacheControl: "2592000" });
 
       if (uploadError) throw uploadError;
 
@@ -407,7 +407,7 @@ export default function AdminDashboard() {
 
         const { error: uploadError } = await supabase.storage
           .from("activities")
-          .upload(filePath, uploadFile);
+          .upload(filePath, uploadFile, { cacheControl: "2592000" });
 
         if (uploadError) throw uploadError;
 

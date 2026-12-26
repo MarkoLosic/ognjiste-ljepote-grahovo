@@ -45,6 +45,10 @@ for (const url of urls) {
   assert.equal(web.url, url.href);
   assert.equal(web.description, one('meta[name="description"]').content);
   assert.ok(graph.some(node => node["@id"] === web.publisher["@id"]));
+  // The page's own script is announced up front, and every announced file exists.
+  const files = Array.from(page.querySelectorAll('link[rel="modulepreload"]'), link => link.getAttribute("href"));
+  assert.ok(files.length > 1 && new Set(files).size === files.length, path);
+  await Promise.all(files.map(file => read(file.slice(1))));
   if (path !== "/") assert.ok(graph.some(node => node["@type"] === "BreadcrumbList"));
   for (const item of web.mainEntity ?? []) {
     const link = new URL(item.url);

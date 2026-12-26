@@ -1,0 +1,45 @@
+name: Provjere
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Tipovi i lint
+            run: npx tsc -p tsconfig.app.json --noEmit && npm run lint
+          - name: Testovi
+            run: npm test
+          - name: Baza
+            run: npm run test:db
+          - name: Build i SEO
+            run: npm run build && npm run test:seo
+    env:
+      # Placeholders. The checks never contact the real database, so no secrets are needed.
+      VITE_SUPABASE_URL: https://supabase.invalid
+      VITE_SUPABASE_PUBLISHABLE_KEY: ci-placeholder
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: ${{ matrix.run }}

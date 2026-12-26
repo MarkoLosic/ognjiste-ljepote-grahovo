@@ -36,6 +36,26 @@ supabase functions deploy notify-contact-message
 
 The privacy page at `/privatnost` describes this and the other stored data. Update it when the data, services or retention change.
 
+## Automatic checks
+
+`.github/workflows/ci.yml` runs type checks, lint, tests, the isolated database checks, the build and the SEO check on every push to `main` and on pull requests. It uses placeholder settings and never contacts the real database. Vercel deploys independently of the result unless the checks are made required there or changes go through protected pull requests.
+
+## Pages and images
+
+Each page in `src/pages/routes.ts` is a separate file, downloaded when it is needed. Add new public pages there, in `scripts/prerender-pages.mjs`, `src/lib/pageMetadata.ts`, `scripts/service-worker.js` and `vercel.json`. Photos uploaded in the admin panel are reduced in the browser to at most 1920 px. Animated GIFs, small photos and formats the browser cannot read are uploaded unchanged.
+
+### Shrinking existing gallery photos
+
+Photos uploaded before the admin panel reduced them can be replaced with smaller copies. The first command only reads the gallery and saves originals and previews in the ignored `gallery-backup` folder. The other two ask for an admin email and password, which are not stored.
+
+```sh
+npm run gallery:shrink
+npm run gallery:shrink -- --apply
+npm run gallery:shrink -- --restore
+```
+
+Keep `gallery-backup`: its `manifest.json` is needed for restoring. Originals stay in Supabase Storage at their old addresses. Deleting a replaced photo in the admin panel removes only the smaller copy, so also remove the original in Storage when a photo must disappear completely.
+
 ## Production build
 
 ```sh
